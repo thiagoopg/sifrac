@@ -1,13 +1,16 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
-import { Plus, Eye, Trash2 } from 'lucide-vue-next'
+import { Plus, Eye, Trash2, FileDown } from 'lucide-vue-next'
+import { baixarParecerPorAluno } from '@/lib/relatorios'
 
 const itens = ref([])
 const loading = ref(true)
 const busca = ref('')
 const filtroCampus = ref('')
 const campi = ref([])
+const gerandoPdfId = ref(null)
+const erroRelatorio = ref('')
 
 const itensFiltrados = computed(() => {
   let resultado = itens.value
@@ -15,7 +18,8 @@ const itensFiltrados = computed(() => {
     const termo = busca.value.toLowerCase()
     resultado = resultado.filter(item =>
       item.nomeUsuario?.toLowerCase().includes(termo) ||
-      item.emailUsuario?.toLowerCase().includes(termo)
+      item.emailUsuario?.toLowerCase().includes(termo) ||
+      item.matricula?.toLowerCase().includes(termo)
     )
   }
   if (filtroCampus.value) {
@@ -23,6 +27,19 @@ const itensFiltrados = computed(() => {
   }
   return resultado
 })
+
+async function emitirPdf(aluno) {
+  erroRelatorio.value = ''
+  gerandoPdfId.value = aluno.id
+  try {
+    await baixarParecerPorAluno(aluno.id, aluno.matricula)
+  } catch (e) {
+    erroRelatorio.value = 'Não foi possível gerar o parecer em PDF do aluno.'
+    console.error(e)
+  } finally {
+    gerandoPdfId.value = null
+  }
+}
 
 onMounted(async () => {
   try {
@@ -46,6 +63,10 @@ onMounted(async () => {
         <Plus class="w-4 h-4" />
         Novo Aluno
       </button>
+    </div>
+
+    <div v-if="erroRelatorio" class="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">
+      {{ erroRelatorio }}
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
@@ -75,6 +96,7 @@ onMounted(async () => {
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matrícula</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Horas Deferidas</th>
             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
           </tr>
         </thead>
@@ -86,7 +108,28 @@ onMounted(async () => {
             </td>
             <td class="px-6 py-4 font-mono text-gray-600 text-xs">{{ item.matricula }}</td>
             <td class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
-            <td class="px-6 py-4 text-right">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-gray-800">{{ item.horasDeferidas ?? 0 }}h / {{ item.cargaHorariaExigida ?? 0 }}h</span>
+                <span
+                  v-if="(item.cargaHorariaExigida ?? 0) > 0 && (item.horasDeferidas ?? 0) >= item.cargaHorariaExigida"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700"
+                >
+                  Concluído
+                </span>
+              </div>
+            </td>
+            <td class="px-6 py-4 text-right whitespace-nowrap">
+              <button
+                @click="emitirPdf(item)"
+                :disabled="gerandoPdfId === item.id"
+                data-testid="emitir-pdf-aluno"
+                title="Emitir Parecer PDF"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 mr-3 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
+              >
+                <FileDown class="w-3.5 h-3.5" />
+                {{ gerandoPdfId === item.id ? 'Gerando...' : 'Parecer PDF' }}
+              </button>
               <button class="text-gray-400 hover:text-[#399c3c] mr-3 transition-colors">
                 <Eye class="w-4 h-4" />
               </button>

@@ -1206,7 +1206,8 @@ public class SolicitacaoService {
                         : null,
                 s.getDataSolicitacao(),
                 s.getDataAvaliacao(),
-                anexos
+                anexos,
+                s.getAluno().getId()
         );
     }
 }

@@ -1,0 +1,11 @@
+.git/
+backend/target/
+backend/uploads/
+backend/.env
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.features-gen/
+frontend/.env
+admin/target/

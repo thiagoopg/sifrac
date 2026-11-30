@@ -21,6 +21,21 @@ public record AlunoResponse(
     @Schema(description = "Nome do curso", example = "Analise e Desenvolvimento de Sistemas")
     String cursoNome,
 
+    @Schema(description = "ID do curso", example = "1")
+    Long cursoId,
+
+    @Schema(description = "ID do campus", example = "1")
+    Long campusId,
+
+    @Schema(description = "Sigla do campus", example = "POA")
+    String campusSigla,
+
+    @Schema(description = "Total de horas complementares deferidas", example = "40")
+    Integer horasDeferidas,
+
+    @Schema(description = "Carga horária de AC exigida pelo curso", example = "180")
+    Integer cargaHorariaExigida,
+
     @Schema(description = "Data de criação do registro", example = "2024-09-11T10:00:00")
     LocalDateTime criadoEm
 ) {}

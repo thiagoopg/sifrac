@@ -1,0 +1,108 @@
+dn: dc=example,dc=com
+objectClass: top
+objectClass: domain
+dc: example
+
+dn: ou=people,dc=example,dc=com
+objectClass: top
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=admin,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: admin
+cn: Administrador do Sistema
+sn: Sistema
+mail: admin@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=coordpoa,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: coordpoa
+cn: Coordenador de Campus POA
+sn: POA
+mail: coord.poa@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=marceloschmitt,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: marceloschmitt
+cn: Marcelo Augusto Rauh Schmitt
+sn: Schmitt
+mail: marcelo.schmitt@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=thiagolima,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: thiagolima
+cn: Thiago Adriel Oliveira de Lima
+sn: Lima
+mail: 2024009471@aluno.poa.ifrs.edu.br
+userPassword: senha123
+
+dn: uid=mariasantos,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: mariasantos
+cn: Maria Silva Santos
+sn: Santos
+mail: maria.santos@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=joaooliveira,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: joaooliveira
+cn: Joao Pedro Oliveira
+sn: Oliveira
+mail: joao.oliveira@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=anaferreira,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: anaferreira
+cn: Ana Paula Ferreira
+sn: Ferreira
+mail: ana.ferreira@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=carlosmendes,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: carlosmendes
+cn: Carlos Eduardo Mendes
+sn: Mendes
+mail: carlos.mendes@ifrs.edu.br
+userPassword: senha123
+
+dn: uid=julianaribeiro,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: julianaribeiro
+cn: Juliana Costa Ribeiro
+sn: Ribeiro
+mail: juliana.ribeiro@ifrs.edu.br
+userPassword: senha123

@@ -3,6 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
+const backendTarget = process.env.VITE_BACKEND_PROXY || 'http://localhost:8080'
+
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
   resolve: {
@@ -13,9 +15,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:8081',
-      '/actuator': 'http://localhost:8081',
-      '/uploads': 'http://localhost:8081',
+      '/api': backendTarget,
+      '/actuator': backendTarget,
+      '/uploads': backendTarget,
     }
   }
 })

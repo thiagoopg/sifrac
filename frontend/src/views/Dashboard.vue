@@ -2,8 +2,9 @@
 import { ref, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
-import { Clock, CheckCircle, XCircle, FileText } from 'lucide-vue-next'
+import { Clock, CheckCircle, XCircle, FileText, FileDown } from 'lucide-vue-next'
 import { useAuth, PERFIS } from '@/lib/auth'
+import { baixarMeuParecer, baixarParecerPorAluno } from '@/lib/relatorios'
 
 const router = useRouter()
 
@@ -15,7 +16,14 @@ const isCampusAdmin = computed(() => perfil.value === PERFIS.ADMIN_CAMPUS)
 
 const stats = ref({ total: 0, pendentes: 0, deferidas: 0, indeferidas: 0 })
 const solicitacoesRecentes = ref([])
+const alunosCurso = ref([])
 const loading = ref(true)
+const gerandoMeuPdf = ref(false)
+const gerandoAlunoPdfId = ref(null)
+const erroPdf = ref('')
+const podeEmitirPdfAluno = computed(() =>
+  [PERFIS.COORDENADOR, PERFIS.ADMIN_CAMPUS, PERFIS.ADMINISTRADOR].includes(perfil.value)
+)
 
 const cardStyles = [
   { icon: FileText, color: 'blue', label: 'Total', statKey: 'total' },
@@ -57,8 +65,12 @@ async function carregarDados () {
       solicitacoesRecentes.value = todas.sort((a, b) => new Date(b.dataSolicitacao) - new Date(a.dataSolicitacao))
     } else if (perfil.value === PERFIS.COORDENADOR) {
       if (!cursoId.value) return
-      const res = await api.get('/solicitacoes', { params: { cursoId: cursoId.value } })
+      const [res, alunosRes] = await Promise.all([
+        api.get('/solicitacoes', { params: { cursoId: cursoId.value } }),
+        api.get('/alunos', { params: { cursoId: cursoId.value } }).catch(() => ({ data: [] }))
+      ])
       const todas = res.data || []
+      alunosCurso.value = alunosRes.data || []
       stats.value = {
         total: todas.length,
         pendentes: todas.filter(s => s.status === 'PENDENTE').length,
@@ -118,6 +130,33 @@ function handleAvaliar (solicitacao) {
   router.push({ path: '/solicitacoes', query: { avaliar: solicitacao.id } })
 }
 
+async function handleEmitirMeuPdf () {
+  erroPdf.value = ''
+  gerandoMeuPdf.value = true
+  try {
+    await baixarMeuParecer()
+  } catch (e) {
+    erroPdf.value = 'Não foi possível gerar seu parecer em PDF.'
+    console.error(e)
+  } finally {
+    gerandoMeuPdf.value = false
+  }
+}
+
+async function handleEmitirPdfAluno (alunoId, matricula) {
+  if (!alunoId) return
+  erroPdf.value = ''
+  gerandoAlunoPdfId.value = alunoId
+  try {
+    await baixarParecerPorAluno(alunoId, matricula)
+  } catch (e) {
+    erroPdf.value = 'Não foi possível gerar o parecer em PDF do aluno.'
+    console.error(e)
+  } finally {
+    gerandoAlunoPdfId.value = null
+  }
+}
+
 onMounted(() => {
   carregarDados()
 })
@@ -132,15 +171,30 @@ onMounted(() => {
     </div>
 
     <div v-else>
+      <div v-if="erroPdf" class="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">
+        {{ erroPdf }}
+      </div>
+
       <div v-if="perfil === PERFIS.ALUNO" class="bg-gradient-to-r from-[#399c3c] to-[#195128] rounded-xl p-6 mb-8 text-white">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
             <h2 class="text-lg font-semibold mb-1">Progresso de Horas Complementares</h2>
             <p class="text-green-100 text-sm">{{ cursoId ? 'Curso: ' + cursoNome : '' }}</p>
           </div>
-          <div class="text-right">
-            <div class="text-3xl font-bold">{{ alunoStats.horasDeferidas }}h</div>
-            <div class="text-green-200 text-sm">de {{ alunoStats.horasNecessarias }}h necessárias</div>
+          <div class="flex items-center gap-4">
+            <button
+              @click="handleEmitirMeuPdf"
+              :disabled="gerandoMeuPdf"
+              data-testid="botao-meu-parecer-pdf"
+              class="inline-flex items-center gap-2 px-4 py-2 bg-white text-[#195128] hover:bg-green-50 rounded-lg text-xs font-semibold shadow-sm transition-colors disabled:opacity-60"
+            >
+              <FileDown class="w-4 h-4" />
+              {{ gerandoMeuPdf ? 'Gerando PDF...' : 'Emitir Parecer PDF' }}
+            </button>
+            <div class="text-right">
+              <div class="text-3xl font-bold">{{ alunoStats.horasDeferidas }}h</div>
+              <div class="text-green-200 text-sm">de {{ alunoStats.horasNecessarias }}h necessárias</div>
+            </div>
           </div>
         </div>
 
@@ -199,6 +253,48 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-if="perfil === PERFIS.COORDENADOR && alunosCurso.length > 0" class="bg-white rounded-xl border border-gray-100 shadow-sm mb-8">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-gray-900">Discentes do Curso — Emissão de Parecer</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Emita o parecer oficial em PDF com cabeçalho do IFRS para anexar ao processo no SIPAC</p>
+          </div>
+        </div>
+        <div class="divide-y divide-gray-100">
+          <div
+            v-for="aluno in alunosCurso"
+            :key="aluno.id"
+            class="px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 hover:bg-gray-50"
+          >
+            <div>
+              <p class="text-sm font-medium text-gray-900">{{ aluno.nomeUsuario }}</p>
+              <p class="text-xs text-gray-500">Matrícula: <span class="font-mono">{{ aluno.matricula }}</span> · {{ aluno.emailUsuario }}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="text-right">
+                <span class="text-sm font-semibold text-gray-900">{{ aluno.horasDeferidas ?? 0 }}h</span>
+                <span class="text-xs text-gray-500"> / {{ aluno.cargaHorariaExigida ?? 0 }}h</span>
+                <span
+                  v-if="(aluno.cargaHorariaExigida ?? 0) > 0 && (aluno.horasDeferidas ?? 0) >= aluno.cargaHorariaExigida"
+                  class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700"
+                >
+                  Integralizado
+                </span>
+              </div>
+              <button
+                @click="handleEmitirPdfAluno(aluno.id, aluno.matricula)"
+                :disabled="gerandoAlunoPdfId === aluno.id"
+                :data-testid="'parecer-pdf-' + aluno.matricula"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#399c3c] hover:bg-[#195128] text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
+              >
+                <FileDown class="w-3.5 h-3.5" />
+                {{ gerandoAlunoPdfId === aluno.id ? 'Gerando...' : 'Emitir Parecer PDF' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div class="px-6 py-4 border-b border-gray-100">
           <h2 class="text-base font-semibold text-gray-900">
@@ -216,7 +312,7 @@ onMounted(() => {
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Horas</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Data</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Status</th>
-              <th v-if="perfil === PERFIS.COORDENADOR" class="px-6 py-3 text-right text-xs font-medium text-gray-500">Ação</th>
+              <th v-if="podeEmitirPdfAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500">Ação</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-50">
@@ -234,15 +330,24 @@ onMounted(() => {
                   {{ s.status }}
                 </span>
               </td>
-              <td v-if="perfil === PERFIS.COORDENADOR" class="px-6 py-4 text-right">
+              <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-right whitespace-nowrap">
                 <button
-                  v-if="s.status === 'PENDENTE'"
+                  v-if="perfil === PERFIS.COORDENADOR && s.status === 'PENDENTE'"
                   @click="handleAvaliar(s)"
-                   class="px-3 py-1.5 bg-[#399c3c] text-white text-xs font-medium rounded-lg hover:bg-[#195128] transition-colors"
+                  class="px-3 py-1.5 mr-2 bg-[#399c3c] text-white text-xs font-medium rounded-lg hover:bg-[#195128] transition-colors"
                 >
                   Avaliar
                 </button>
-                <span v-else class="text-gray-400 text-xs">—</span>
+                <button
+                  v-if="s.alunoId"
+                  @click="handleEmitirPdfAluno(s.alunoId, s.matriculaAluno)"
+                  :disabled="gerandoAlunoPdfId === s.alunoId"
+                  title="Emitir Parecer PDF do Aluno"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
+                >
+                  <FileDown class="w-3.5 h-3.5" />
+                  PDF
+                </button>
               </td>
             </tr>
           </tbody>

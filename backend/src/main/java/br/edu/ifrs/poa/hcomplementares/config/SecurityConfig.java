@@ -21,13 +21,12 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/login", "/error").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/actuator/**").permitAll()
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/**", "/uploads/**").authenticated()
+                        .anyRequest().permitAll()
                 )
 
                 .formLogin(form -> form
+                        .loginPage("/login")
                         .loginProcessingUrl("/api/v1/login")
 
                         .successHandler((request, response, authentication) -> {

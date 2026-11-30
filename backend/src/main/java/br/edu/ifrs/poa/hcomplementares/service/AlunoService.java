@@ -5,17 +5,21 @@ import br.edu.ifrs.poa.hcomplementares.dto.response.AlunoResponse;
 import br.edu.ifrs.poa.hcomplementares.entity.Aluno;
 import br.edu.ifrs.poa.hcomplementares.entity.Curso;
 import br.edu.ifrs.poa.hcomplementares.entity.Usuario;
+import br.edu.ifrs.poa.hcomplementares.enums.RequestStatus;
 import br.edu.ifrs.poa.hcomplementares.exception.BusinessRuleException;
 import br.edu.ifrs.poa.hcomplementares.exception.ResourceNotFoundException;
 import br.edu.ifrs.poa.hcomplementares.repository.AlunoRepository;
 import br.edu.ifrs.poa.hcomplementares.repository.CursoRepository;
 import br.edu.ifrs.poa.hcomplementares.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,7 +50,33 @@ public class AlunoService {
     }
 
     public List<AlunoResponse> listarTodos() {
-        return alunoRepository.findAll().stream()
+        List<Aluno> todos = alunoRepository.findAll();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+            var usuarioOpt = usuarioRepository.findByLoginLdapAndAtivoTrue(auth.getName());
+            if (usuarioOpt.isPresent()) {
+                Usuario u = usuarioOpt.get();
+                switch (u.getPerfil()) {
+                    case ADMIN_CAMPUS -> {
+                        Long campusId = u.getCampus() != null ? u.getCampus().getId() : -1L;
+                        todos = todos.stream()
+                                .filter(a -> a.getCurso().getCampus().getId().equals(campusId))
+                                .collect(Collectors.toList());
+                    }
+                    case COORDENADOR -> {
+                        Set<Long> cursoIds = cursoRepository.findAllByCoordenadorId(u.getId()).stream()
+                                .map(Curso::getId)
+                                .collect(Collectors.toSet());
+                        todos = todos.stream()
+                                .filter(a -> cursoIds.contains(a.getCurso().getId()))
+                                .collect(Collectors.toList());
+                    }
+                    default -> {
+                    }
+                }
+            }
+        }
+        return todos.stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());
     }
@@ -91,8 +121,26 @@ public class AlunoService {
     }
 
     private AlunoResponse toResponse(Aluno a) {
-        return new AlunoResponse(a.getId(), a.getMatricula(),
-                a.getUsuario().getNome(), a.getUsuario().getEmail(),
-                a.getCurso().getNome(), a.getCriadoEm());
+        int horasDeferidas = a.getSolicitacoes() == null ? 0 : a.getSolicitacoes().stream()
+                .filter(s -> s.getStatus() == RequestStatus.DEFERIDO)
+                .mapToInt(s -> s.getHorasDeferidas() != null ? s.getHorasDeferidas() : 0)
+                .sum();
+        Curso curso = a.getCurso();
+        Long campusId = curso != null && curso.getCampus() != null ? curso.getCampus().getId() : null;
+        String campusSigla = curso != null && curso.getCampus() != null ? curso.getCampus().getSigla() : null;
+        Integer cargaExigida = curso != null ? curso.getCargaHorariaAcExigida() : 0;
+        return new AlunoResponse(
+                a.getId(),
+                a.getMatricula(),
+                a.getUsuario().getNome(),
+                a.getUsuario().getEmail(),
+                curso != null ? curso.getNome() : null,
+                curso != null ? curso.getId() : null,
+                campusId,
+                campusSigla,
+                horasDeferidas,
+                cargaExigida,
+                a.getCriadoEm()
+        );
     }
 }

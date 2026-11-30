@@ -1,15 +1,27 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import api from '@/services/api'
-import { Plus, CheckCircle, XCircle } from 'lucide-vue-next'
+import { Plus, CheckCircle, XCircle, FileDown } from 'lucide-vue-next'
 import { useAuth, PERFIS } from '@/lib/auth'
+import { baixarMeuParecer, baixarParecerPorAluno } from '@/lib/relatorios'
 
+const route = useRoute()
 const { user: usuario, isLoggedIn } = useAuth()
 
 const podeAvaliar = computed(() => {
   const p = usuario.value?.perfil
   return p === PERFIS.COORDENADOR
 })
+
+const podeEmitirPdfAluno = computed(() => {
+  const p = usuario.value?.perfil
+  return [PERFIS.COORDENADOR, PERFIS.ADMIN_CAMPUS, PERFIS.ADMINISTRADOR].includes(p)
+})
+
+const gerandoMeuPdf = ref(false)
+const gerandoAlunoPdfId = ref(null)
+const relatorioErro = ref('')
 
 const statusConfig = {
   PENDENTE: { class: 'bg-yellow-100 text-yellow-700', label: 'Pendente' },
@@ -60,16 +72,47 @@ async function carregar() {
   try {
     const res = await api.get('/solicitacoes/meu', { params: { userId: usuario.value?.id } })
     todosItems.value = res.data
+    if (route.query.avaliar && podeAvaliar.value) {
+      const alvo = todosItems.value.find(s => String(s.id) === String(route.query.avaliar) && s.status === 'PENDENTE')
+      if (alvo) openAvaliacao(alvo)
+    }
   } finally {
     loading.value = false
   }
 }
 
-function openAvaliacao(item) {
+function openAvaliacao(item, statusInicial = 'DEFERIDO') {
   avaliandoItem.value = item
-  avaliacaoForm.value = { horasDeferidas: null, status: 'DEFERIDO', justificativaCoordenador: '' }
+  avaliacaoForm.value = { horasDeferidas: null, status: statusInicial, justificativaCoordenador: '' }
   avaliacaoError.value = ''
   avaliacaoModalOpen.value = true
+}
+
+async function emitirMeuPdf() {
+  relatorioErro.value = ''
+  gerandoMeuPdf.value = true
+  try {
+    await baixarMeuParecer()
+  } catch (e) {
+    relatorioErro.value = 'Não foi possível gerar seu parecer em PDF.'
+    console.error(e)
+  } finally {
+    gerandoMeuPdf.value = false
+  }
+}
+
+async function emitirPdfAluno(item) {
+  if (!item?.alunoId) return
+  relatorioErro.value = ''
+  gerandoAlunoPdfId.value = item.alunoId
+  try {
+    await baixarParecerPorAluno(item.alunoId, item.matriculaAluno)
+  } catch (e) {
+    relatorioErro.value = 'Não foi possível gerar o parecer em PDF do aluno.'
+    console.error(e)
+  } finally {
+    gerandoAlunoPdfId.value = null
+  }
 }
 
 async function salvarAvaliacao() {
@@ -88,6 +131,7 @@ async function salvarAvaliacao() {
       coordenadorId: usuario.value.id,
       horasDeferidas: avaliacaoForm.value.status === 'DEFERIDO' ? avaliacaoForm.value.horasDeferidas : 0,
       status: avaliacaoForm.value.status,
+      observacao: avaliacaoForm.value.justificativaCoordenador,
       justificativaCoordenador: avaliacaoForm.value.justificativaCoordenador
     })
     avaliacaoModalOpen.value = false
@@ -152,17 +196,31 @@ onMounted(carregar)
 
 <template>
   <div>
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Solicitações</h1>
-      <button
-        v-if="usuario?.perfil === PERFIS.ALUNO"
-        data-testid="botao-nova-solicitacao"
-        class="inline-flex items-center gap-2 px-4 py-2 bg-[#399c3c] hover:bg-[#195128] text-white rounded-lg text-sm font-medium transition-colors"
-        @click="openNovaSolicitacao()"
-      >
-        <Plus class="w-4 h-4" />
-        Nova Solicitação
-      </button>
+      <div v-if="usuario?.perfil === PERFIS.ALUNO" class="flex items-center gap-2">
+        <button
+          data-testid="botao-emitir-meu-pdf"
+          :disabled="gerandoMeuPdf"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#399c3c] text-[#195128] hover:bg-green-50 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+          @click="emitirMeuPdf()"
+        >
+          <FileDown class="w-4 h-4" />
+          {{ gerandoMeuPdf ? 'Gerando PDF...' : 'Emitir Parecer PDF' }}
+        </button>
+        <button
+          data-testid="botao-nova-solicitacao"
+          class="inline-flex items-center gap-2 px-4 py-2 bg-[#399c3c] hover:bg-[#195128] text-white rounded-lg text-sm font-medium transition-colors"
+          @click="openNovaSolicitacao()"
+        >
+          <Plus class="w-4 h-4" />
+          Nova Solicitação
+        </button>
+      </div>
+    </div>
+
+    <div v-if="relatorioErro" class="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">
+      {{ relatorioErro }}
     </div>
 
     <div class="flex gap-2 mb-4">
@@ -213,6 +271,7 @@ onMounted(carregar)
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Data</th>
             <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Histórico</th>
+            <th v-if="podeEmitirPdfAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Parecer</th>
             <th v-if="podeAvaliar" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
@@ -244,11 +303,24 @@ onMounted(carregar)
                 Ver histórico
               </RouterLink>
             </td>
-            <td v-if="podeAvaliar" class="px-6 py-4 text-right">
-              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item)" class="text-[#399c3c] hover:text-[#195128] mr-2 transition-colors" title="Deferir">
+            <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-right whitespace-nowrap">
+              <button
+                v-if="item.alunoId"
+                @click="emitirPdfAluno(item)"
+                :disabled="gerandoAlunoPdfId === item.alunoId"
+                data-testid="emitir-parecer-pdf"
+                title="Emitir Parecer PDF do Aluno"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
+              >
+                <FileDown class="w-3.5 h-3.5" />
+                PDF
+              </button>
+            </td>
+            <td v-if="podeAvaliar" class="px-6 py-4 text-right whitespace-nowrap">
+              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item, 'DEFERIDO')" class="text-[#399c3c] hover:text-[#195128] mr-2 transition-colors" title="Deferir">
                 <CheckCircle class="w-4 h-4" />
               </button>
-              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item)" class="text-[#ca1e25] hover:text-red-700 mr-2 transition-colors" title="Indeferir">
+              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item, 'INDEFERIDO')" class="text-[#ca1e25] hover:text-red-700 mr-2 transition-colors" title="Indeferir">
                 <XCircle class="w-4 h-4" />
               </button>
             </td>

@@ -13,6 +13,7 @@ public interface CursoRepository extends JpaRepository<Curso, Long> {
     List<Curso> findByCampusId(Long campusId);
     Optional<Curso> findByNomeAndCampusId(String nome, Long campusId);
     Optional<Curso> findByCoordenadorId(Long coordenadorId);
+    List<Curso> findAllByCoordenadorId(Long coordenadorId);
     boolean existsByNomeAndCampusId(String nome, Long campusId);
     boolean existsByEmailCoordenacao(String emailCoordenacao);
     boolean existsByEmailCoordenacaoAndIdNot(String emailCoordenacao, Long id);

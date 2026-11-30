@@ -82,31 +82,24 @@ public class LdapAuthoritiesPopulator
         // Busca usuário existente
         var usuarioOpt = usuarioRepository.findByLoginLdap(username);
 
-        // Se perfil é null (docente), só permite se já existir no banco
-        if (perfil == null) {
-            return usuarioOpt.orElseThrow(() -> {
-                log.warn("Docente {} não cadastrado no sistema. Acesso negado.", username);
-                return new org.springframework.security.authentication.BadCredentialsException(
-                        "Usuário não autorizado. Contacte o administrador.");
-            });
-        }
-
         if (usuarioOpt.isPresent()) {
             Usuario usuario = usuarioOpt.get();
 
-            // Se usuário existe mas está inativo, reactiva
-            if (!usuario.getAtivo()) {
-                usuario.setAtivo(true);
-                log.info("Reativando usuário: {}", username);
+            if (!Boolean.TRUE.equals(usuario.getAtivo())) {
+                log.warn("Usuário {} está inativo. Acesso negado.", username);
+                throw new org.springframework.security.authentication.DisabledException(
+                        "Usuário inativo. Contacte o administrador.");
             }
 
-            // Atualiza perfil se necessário (pode ter mudado no LDAP)
-            if (usuario.getPerfil() != perfil) {
-                usuario.setPerfil(perfil);
-                log.info("Atualizando perfil de {} para {}", username, perfil);
-            }
+            // Preserva o perfil cadastrado no banco (ADMINISTRADOR, ADMIN_CAMPUS, COORDENADOR ou ALUNO)
+            return usuario;
+        }
 
-            return usuarioRepository.save(usuario);
+        // Se perfil é null (docente não cadastrado no banco), bloqueia criação automática
+        if (perfil == null) {
+            log.warn("Docente {} não cadastrado no sistema. Acesso negado.", username);
+            throw new org.springframework.security.authentication.BadCredentialsException(
+                    "Usuário não autorizado. Contacte o administrador.");
         }
 
         // Cria novo usuário

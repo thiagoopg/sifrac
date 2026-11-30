@@ -50,5 +50,8 @@ public record SolicitacaoResponse(
     LocalDateTime dataAvaliacao,
 
     @Schema(description = "Lista de anexos/certificados")
-    List<AnexoResponse> anexos
+    List<AnexoResponse> anexos,
+
+    @Schema(description = "Identificador único do aluno solicitante", example = "1")
+    Long alunoId
 ) {}

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: sifrac
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: cloud
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx320m -Xms128m -XX:+UseSerialGC -Djava.awt.headless=true
