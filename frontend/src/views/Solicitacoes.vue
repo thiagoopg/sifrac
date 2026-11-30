@@ -198,7 +198,7 @@ const tipoSelecionadoDescricao = computed(() => {
 })
 
 function formatarData(data) {
-  if (!data) return '—'
+  if (!data) return '-'
   return new Date(data).toLocaleDateString('pt-BR')
 }
 
@@ -279,7 +279,7 @@ onMounted(carregar)
             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Anexo</th>
             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Data</th>
-            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
@@ -289,7 +289,7 @@ onMounted(carregar)
               <p class="text-xs text-gray-500 mt-0.5 leading-snug">{{ item.cursoNome }}</p>
             </td>
             <td class="px-5 py-3.5 min-w-[210px]">
-              <p class="font-medium text-gray-800 leading-snug">{{ item.titulo || '—' }}</p>
+              <p class="font-medium text-gray-800 leading-snug">{{ item.titulo || '-' }}</p>
               <p class="text-xs text-gray-500 mt-0.5 leading-snug">{{ item.tipoHoraNome }}</p>
             </td>
             <td class="px-4 py-3.5 text-gray-800 font-medium whitespace-nowrap">
@@ -310,7 +310,7 @@ onMounted(carregar)
               >
                 {{ item.anexos[0].nomeArquivo }}
               </a>
-              <span v-else class="text-gray-400 text-xs">—</span>
+              <span v-else class="text-gray-400 text-xs">-</span>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', statusConfig[item.status]?.class || 'bg-gray-100 text-gray-700']">
@@ -318,8 +318,8 @@ onMounted(carregar)
               </span>
             </td>
             <td class="px-4 py-3.5 text-gray-500 text-xs whitespace-nowrap">{{ formatarData(item.dataSolicitacao) }}</td>
-            <td class="px-5 py-3.5 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2.5">
+            <td class="px-5 py-3.5 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2.5">
                 <RouterLink
                   :to="{ name: 'Audit', params: { id: item.id } }"
                   data-testid="ver-historico"
@@ -375,7 +375,7 @@ onMounted(carregar)
       <div class="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
         <h2 class="text-lg font-semibold text-gray-900 mb-1">Avaliar Solicitação</h2>
         <p class="text-sm text-gray-500 mb-4">
-          {{ avaliandoItem?.nomeAluno }} — {{ avaliandoItem?.tipoHoraNome }} ({{ avaliandoItem?.horasSolicitadas }}h)
+          {{ avaliandoItem?.nomeAluno }} - {{ avaliandoItem?.tipoHoraNome }} ({{ avaliandoItem?.horasSolicitadas }}h)
         </p>
 
         <div v-if="avaliacaoError" class="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
@@ -455,7 +455,7 @@ onMounted(carregar)
           v-model.trim="createForm.titulo"
           type="text"
           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c] mb-3"
-          placeholder="Ex: Curso de Extensão em Java — 20h"
+          placeholder="Ex: Curso de Extensão em Java - 20h"
         />
 
         <label class="block text-sm font-medium text-gray-700 mb-1">
@@ -491,7 +491,7 @@ onMounted(carregar)
 
         <label class="block text-sm font-medium text-gray-700 mb-1">
           Anexo / Certificado
-          <span class="text-gray-400 font-normal">(opcional — apenas PDF)</span>
+          <span class="text-gray-400 font-normal">(opcional - apenas PDF)</span>
         </label>
         <input
           type="file"

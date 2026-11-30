@@ -80,7 +80,7 @@ async function auth() {
         </h1>
 
         <p class="text-gray-500 text-sm mt-1">
-          IFRS — Sistema de Registro de Atividades Complementares
+          IFRS - Sistema de Registro de Atividades Complementares
         </p>
       </div>
 

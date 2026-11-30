@@ -15,7 +15,7 @@ public class SwaggerConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("HComplementares API")
-                        .description("API para gestão de Horas Complementares do IFRS — Campus Porto Alegre")
+                        .description("API para gestão de Horas Complementares do IFRS - Campus Porto Alegre")
                         .version("1.0.0")
                         .contact(new Contact()
                                 .name("Equipe HComplementares")

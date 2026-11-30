@@ -113,7 +113,7 @@ onMounted(loadItems)
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cidade</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
@@ -133,8 +133,8 @@ onMounted(loadItems)
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+            <td class="px-6 py-4 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
                 <button
                   :data-testid="'edit-campus-' + item.nome"
                   class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors"

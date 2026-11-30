@@ -309,7 +309,7 @@ onMounted(() => {
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Horas</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Data</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500">Status</th>
-              <th v-if="podeEmitirPdfAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500">Ação</th>
+              <th v-if="podeEmitirPdfAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500">Ação</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-50">
@@ -327,8 +327,8 @@ onMounted(() => {
                   {{ s.status }}
                 </span>
               </td>
-              <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-right whitespace-nowrap">
-                <div class="inline-flex items-center justify-end gap-2">
+              <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-left whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
                   <button
                     v-if="perfil === PERFIS.COORDENADOR && s.status === 'PENDENTE'"
                     @click="handleAvaliar(s)"

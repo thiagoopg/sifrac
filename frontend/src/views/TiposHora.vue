@@ -143,7 +143,7 @@ onMounted(loadData)
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Carga Máx</th>
             <th v-if="!isAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
             <th v-if="!isAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th v-if="!isAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
+            <th v-if="!isAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
@@ -164,7 +164,7 @@ onMounted(loadData)
                   <p>{{ item.descricao }}</p>
                 </div>
               </div>
-              <span v-else class="text-gray-400">—</span>
+              <span v-else class="text-gray-400">-</span>
             </td>
             <td class="px-6 py-4 text-gray-800 font-medium whitespace-nowrap">{{ item.cargaHorariaMaxima }}h</td>
             <td v-if="!isAluno" class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
@@ -173,8 +173,8 @@ onMounted(loadData)
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td v-if="!isAluno" class="px-6 py-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+            <td v-if="!isAluno" class="px-6 py-4 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
                 <button :data-testid="'edit-tipo-' + item.nome" class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors" @click="openEdit(item)" title="Editar">
                   <Pencil class="w-4 h-4" />
                 </button>

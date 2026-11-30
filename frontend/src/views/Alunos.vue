@@ -97,7 +97,7 @@ onMounted(async () => {
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matrícula</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Horas Deferidas</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
@@ -119,8 +119,8 @@ onMounted(async () => {
                 </span>
               </div>
             </td>
-            <td class="px-6 py-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+            <td class="px-6 py-4 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
                 <button
                   @click="emitirPdf(item)"
                   :disabled="gerandoPdfId === item.id"

@@ -53,7 +53,7 @@ function voltar() {
 }
 
 function formatDateTime(dateStr) {
-  if (!dateStr) return '—'
+  if (!dateStr) return '-'
   const d = new Date(dateStr)
   return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
@@ -123,7 +123,7 @@ onMounted(carregarDados)
         </div>
         <div>
           <span class="text-gray-500">Título:</span>
-          <p class="font-medium text-gray-900">{{ solicitacao.titulo || '—' }}</p>
+          <p class="font-medium text-gray-900">{{ solicitacao.titulo || '-' }}</p>
         </div>
         <div>
           <span class="text-gray-500">Horas Solicitadas:</span>

@@ -156,23 +156,23 @@ onMounted(loadData)
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carga Horária</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coordenador</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
           <tr v-for="item in itens" :key="item.id" class="hover:bg-gray-50" :data-testid="'curso-' + item.nome">
             <td class="px-6 py-4 font-medium text-gray-900">{{ item.nome }}</td>
             <td class="px-6 py-4 text-gray-600">{{ item.campusNome }} ({{ item.campusSigla }})</td>
-            <td class="px-6 py-4 text-gray-600">{{ item.grauNome || '—' }}</td>
+            <td class="px-6 py-4 text-gray-600">{{ item.grauNome || '-' }}</td>
             <td class="px-6 py-4 text-gray-800 font-medium">{{ item.cargaHorariaAcExigida }}h</td>
-            <td class="px-6 py-4 text-gray-600">{{ item.coordenadorNome || '—' }}</td>
+            <td class="px-6 py-4 text-gray-600">{{ item.coordenadorNome || '-' }}</td>
             <td class="px-6 py-4">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', item.ativo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700']">
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+            <td class="px-6 py-4 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
                 <button :data-testid="'edit-curso-' + item.nome" class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors" @click="openEdit(item)" title="Editar">
                   <Pencil class="w-4 h-4" />
                 </button>

@@ -157,7 +157,7 @@ onMounted(loadItems)
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Perfil</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Campus</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
@@ -178,15 +178,15 @@ onMounted(loadItems)
               <span v-if="isCampusAdmin" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-700">
                 {{ item.campusNome || 'N/A' }}
               </span>
-              <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium text-gray-400">—</span>
+              <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium text-gray-400">-</span>
             </td>
             <td class="px-6 py-4">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-font-medium text-sm text-gray-500']">
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-2">
+            <td class="px-6 py-4 text-left whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
                 <button :data-testid="'edit-usuario-' + item.loginLdap" class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors" @click="openEdit(item)" title="Editar">
                   <Pencil class="w-4 h-4" />
                 </button>

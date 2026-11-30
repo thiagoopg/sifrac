@@ -162,7 +162,7 @@ onMounted(() => {
           </div>
           <div>
             <h1 class="text-base font-bold text-white tracking-wide">SIFRAC</h1>
-            <p class="text-xs text-green-200">IFRS — Atividades Complementares</p>
+            <p class="text-xs text-green-200">IFRS - Atividades Complementares</p>
           </div>
         </div>
       </div>

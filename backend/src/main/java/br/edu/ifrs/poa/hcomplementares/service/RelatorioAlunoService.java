@@ -286,7 +286,7 @@ public class RelatorioAlunoService {
         String nomeCampus = campus.getNome().toLowerCase(LOCALE_PT_BR).startsWith("campus")
                 ? campus.getNome()
                 : "Campus " + campus.getNome();
-        textoInst.add(new Chunk(nomeCampus + " — " + campus.getCidade() + "/" + campus.getUf(), fCampus));
+        textoInst.add(new Chunk(nomeCampus + " - " + campus.getCidade() + "/" + campus.getUf(), fCampus));
 
         PdfPCell textCell = new PdfPCell(textoInst);
         textCell.setBorder(Rectangle.NO_BORDER);
@@ -386,7 +386,7 @@ public class RelatorioAlunoService {
 
         String textoSituacao = concluido
                 ? "Situação: Carga horária concluída (" + percentual + "%)"
-                : "Situação: Em andamento (" + percentual + "% concluído — faltam " + horasFaltantes + "h)";
+                : "Situação: Em andamento (" + percentual + "% concluído - faltam " + horasFaltantes + "h)";
 
         Font fStatus = FontFactory.getFont(
                 FontFactory.HELVETICA_BOLD,
@@ -436,7 +436,7 @@ public class RelatorioAlunoService {
             int idx = 0;
             for (ResumoCategoria cat : categorias) {
                 Color bg = (idx++ % 2 == 1) ? GRAY_ZEBRA_BG : Color.WHITE;
-                String limite = cat.limiteMaximo() != null ? cat.limiteMaximo() + "h" : "—";
+                String limite = cat.limiteMaximo() != null ? cat.limiteMaximo() + "h" : "-";
                 adicionarCelulaDado(tabela, cat.nome(), Element.ALIGN_LEFT, bg, false);
                 adicionarCelulaDado(tabela, limite, Element.ALIGN_CENTER, bg, false);
                 adicionarCelulaDado(tabela, String.valueOf(cat.qtdDeferidas()), Element.ALIGN_CENTER, bg, false);
@@ -631,7 +631,7 @@ public class RelatorioAlunoService {
         l1.setPadding(5f);
         grid.addCell(l1);
 
-        PdfPCell v1 = new PdfPCell(new Phrase(valor1 != null ? valor1 : "—", fValor));
+        PdfPCell v1 = new PdfPCell(new Phrase(valor1 != null ? valor1 : "-", fValor));
         v1.setBorderColor(GRAY_BORDER);
         v1.setPadding(5f);
         grid.addCell(v1);
@@ -642,7 +642,7 @@ public class RelatorioAlunoService {
         l2.setPadding(5f);
         grid.addCell(l2);
 
-        PdfPCell v2 = new PdfPCell(new Phrase(valor2 != null ? valor2 : "—", fValor));
+        PdfPCell v2 = new PdfPCell(new Phrase(valor2 != null ? valor2 : "-", fValor));
         v2.setBorderColor(GRAY_BORDER);
         v2.setPadding(5f);
         grid.addCell(v2);
@@ -678,7 +678,7 @@ public class RelatorioAlunoService {
         Font f = negrito
                 ? FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, IFRS_GREEN_DARK)
                 : FontFactory.getFont(FontFactory.HELVETICA, 8.5f, TEXT_DARK);
-        PdfPCell cell = new PdfPCell(new Phrase(texto != null ? texto : "—", f));
+        PdfPCell cell = new PdfPCell(new Phrase(texto != null ? texto : "-", f));
         cell.setHorizontalAlignment(alinhamento);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cell.setBackgroundColor(bg);
@@ -744,7 +744,7 @@ public class RelatorioAlunoService {
         private final String textoEsquerda;
 
         RodapeEvent(LocalDateTime emitidoEm, String codigoVerificacao) {
-            this.textoEsquerda = "SIFRAC — IFRS | " + emitidoEm.format(DATA_HORA_FMT)
+            this.textoEsquerda = "SIFRAC - IFRS | " + emitidoEm.format(DATA_HORA_FMT)
                     + " | Código: " + codigoVerificacao;
         }
 
