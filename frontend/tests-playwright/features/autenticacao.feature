@@ -3,7 +3,7 @@
 @autenticacao
 Funcionalidade: Autenticação de usuários
 
-  Como usuário do sistema HComplementares
+  Como usuário do sistema SIFRAC
   Quero realizar minha autenticação
   Para acessar as funcionalidades disponíveis para o meu perfil
 
@@ -28,7 +28,7 @@ Funcionalidade: Autenticação de usuários
 
         Cenário: Coordenador realiza login com credenciais válidas
             Dado que estou na página de login
-             Quando informo o usuário "marceloschmitt"
+             Quando informo o usuário "coordenador"
               E informo a senha válida do "Coordenador"
               E confirmo o login
              Então devo ser autenticado com sucesso

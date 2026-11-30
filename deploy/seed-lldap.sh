@@ -50,7 +50,7 @@ criar_usuario() {
 }
 
 criar_usuario "coordpoa" "coord.poa@ifrs.edu.br" "Coordenador de Campus POA"
-criar_usuario "marceloschmitt" "marcelo.schmitt@ifrs.edu.br" "Marcelo Augusto Rauh Schmitt"
+criar_usuario "coordenador" "coordenador@ifrs.edu.br" "Coordenador de Curso"
 criar_usuario "thiagolima" "2024009471@aluno.poa.ifrs.edu.br" "Thiago Adriel Oliveira de Lima"
 criar_usuario "mariasantos" "maria.santos@ifrs.edu.br" "Maria Silva Santos"
 criar_usuario "joaooliveira" "joao.oliveira@ifrs.edu.br" "Joao Pedro Oliveira"

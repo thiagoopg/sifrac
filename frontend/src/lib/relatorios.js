@@ -35,7 +35,7 @@ function dispararDownloadBlob(data, nomeArquivo) {
 
 export async function baixarParecerPorAluno(alunoId, matricula = '') {
   const sufixo = matricula ? `-${matricula}` : `-${alunoId}`
-  const padrao = `parecer-atividades-complementares${sufixo}.pdf`
+  const padrao = `relatorio-ac${sufixo}.pdf`
   const response = await api.get(`/relatorios/alunos/${alunoId}/pdf`, {
     responseType: 'blob'
   })
@@ -44,7 +44,7 @@ export async function baixarParecerPorAluno(alunoId, matricula = '') {
 }
 
 export async function baixarMeuParecer() {
-  const padrao = 'parecer-atividades-complementares.pdf'
+  const padrao = 'relatorio-ac.pdf'
   const response = await api.get('/relatorios/meu/pdf', {
     responseType: 'blob'
   })

@@ -52,7 +52,7 @@ class CloudProfileIntegrationTest {
         assertThat(health.body()).contains("\"status\":\"UP\"");
 
         // 2. Login do Coordenador via LDAP embutido
-        String formCoord = "username=" + URLEncoder.encode("marceloschmitt", StandardCharsets.UTF_8)
+        String formCoord = "username=" + URLEncoder.encode("coordenador", StandardCharsets.UTF_8)
                 + "&password=" + URLEncoder.encode("senha123", StandardCharsets.UTF_8);
         HttpResponse<String> loginCoord = client.send(
                 HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/login"))

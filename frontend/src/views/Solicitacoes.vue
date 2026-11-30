@@ -191,6 +191,17 @@ async function criarSolicitacao() {
   }
 }
 
+const tipoSelecionadoDescricao = computed(() => {
+  if (!createForm.value.tipoHoraId) return ''
+  const encontrado = tiposHora.value.find(t => t.id === createForm.value.tipoHoraId)
+  return encontrado?.descricao || ''
+})
+
+function formatarData(data) {
+  if (!data) return '—'
+  return new Date(data).toLocaleDateString('pt-BR')
+}
+
 onMounted(carregar)
 </script>
 
@@ -206,7 +217,7 @@ onMounted(carregar)
           @click="emitirMeuPdf()"
         >
           <FileDown class="w-4 h-4" />
-          {{ gerandoMeuPdf ? 'Gerando PDF...' : 'Emitir Parecer PDF' }}
+          {{ gerandoMeuPdf ? 'Gerando...' : 'Emitir PDF' }}
         </button>
         <button
           data-testid="botao-nova-solicitacao"
@@ -262,67 +273,88 @@ onMounted(carregar)
       <table class="w-full text-sm">
         <thead class="bg-gray-50 border-b border-gray-100">
           <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Aluno</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Título</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Curso</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Tipo</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Horas</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Anexo</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Data</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Histórico</th>
-            <th v-if="podeEmitirPdfAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Parecer</th>
-            <th v-if="podeAvaliar" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aluno / Curso</th>
+            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Atividade / Tipo</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Horas</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Anexo</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Status</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Data</th>
+            <th class="px-5 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
           <tr v-for="item in itens" :key="item.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 font-medium text-gray-900">{{ item.nomeAluno }}</td>
-            <td class="px-6 py-4 text-gray-700 text-xs">{{ item.titulo || '—' }}</td>
-            <td class="px-6 py-4 text-gray-600 text-xs">{{ item.cursoNome }}</td>
-            <td class="px-6 py-4 text-gray-600 text-xs">{{ item.tipoHoraNome }}</td>
-            <td class="px-6 py-4 text-gray-800 font-medium">{{ item.horasSolicitadas }}h</td>
-            <td class="px-6 py-4">
-                <a v-if="item.anexos?.length" @click.prevent="previewFile = item.anexos[0].urlArquivo" class="text-[#399c3c] hover:text-[#195128] text-xs underline cursor-pointer">
-                 {{ item.anexos[0].nomeArquivo }}
-               </a>
-               <span v-else class="text-gray-400 text-xs">—</span>
-             </td>
-            <td class="px-6 py-4">
+            <td class="px-5 py-3.5 min-w-[190px]">
+              <p class="font-medium text-gray-900 leading-snug">{{ item.nomeAluno }}</p>
+              <p class="text-xs text-gray-500 mt-0.5 leading-snug">{{ item.cursoNome }}</p>
+            </td>
+            <td class="px-5 py-3.5 min-w-[210px]">
+              <p class="font-medium text-gray-800 leading-snug">{{ item.titulo || '—' }}</p>
+              <p class="text-xs text-gray-500 mt-0.5 leading-snug">{{ item.tipoHoraNome }}</p>
+            </td>
+            <td class="px-4 py-3.5 text-gray-800 font-medium whitespace-nowrap">
+              <span>{{ item.horasSolicitadas }}h</span>
+              <span
+                v-if="item.status === 'DEFERIDO' && item.horasDeferidas != null && item.horasDeferidas !== item.horasSolicitadas"
+                class="block text-[11px] text-green-700 font-normal"
+              >
+                ({{ item.horasDeferidas }}h def.)
+              </span>
+            </td>
+            <td class="px-4 py-3.5 max-w-[170px]">
+              <a
+                v-if="item.anexos?.length"
+                @click.prevent="previewFile = item.anexos[0].urlArquivo"
+                :title="item.anexos[0].nomeArquivo"
+                class="block truncate text-[#399c3c] hover:text-[#195128] text-xs underline cursor-pointer"
+              >
+                {{ item.anexos[0].nomeArquivo }}
+              </a>
+              <span v-else class="text-gray-400 text-xs">—</span>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', statusConfig[item.status]?.class || 'bg-gray-100 text-gray-700']">
                 {{ statusConfig[item.status]?.label || item.status }}
               </span>
             </td>
-            <td class="px-6 py-4 text-gray-500 text-xs whitespace-nowrap">{{ item.dataSolicitacao?.slice(0, 10) }}</td>
-            <td class="px-6 py-4 text-right">
-              <RouterLink
-                :to="{ name: 'Audit', params: { id: item.id } }"
-                data-testid="ver-historico"
-                class="text-[#399c3c] hover:text-[#195128] underline text-xs whitespace-nowrap"
-              >
-                Ver histórico
-              </RouterLink>
-            </td>
-            <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-right whitespace-nowrap">
-              <button
-                v-if="item.alunoId"
-                @click="emitirPdfAluno(item)"
-                :disabled="gerandoAlunoPdfId === item.alunoId"
-                data-testid="emitir-parecer-pdf"
-                title="Emitir Parecer PDF do Aluno"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
-              >
-                <FileDown class="w-3.5 h-3.5" />
-                PDF
-              </button>
-            </td>
-            <td v-if="podeAvaliar" class="px-6 py-4 text-right whitespace-nowrap">
-              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item, 'DEFERIDO')" class="text-[#399c3c] hover:text-[#195128] mr-2 transition-colors" title="Deferir">
-                <CheckCircle class="w-4 h-4" />
-              </button>
-              <button v-if="item.status === 'PENDENTE'" @click="openAvaliacao(item, 'INDEFERIDO')" class="text-[#ca1e25] hover:text-red-700 mr-2 transition-colors" title="Indeferir">
-                <XCircle class="w-4 h-4" />
-              </button>
+            <td class="px-4 py-3.5 text-gray-500 text-xs whitespace-nowrap">{{ formatarData(item.dataSolicitacao) }}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2.5">
+                <RouterLink
+                  :to="{ name: 'Audit', params: { id: item.id } }"
+                  data-testid="ver-historico"
+                  class="text-[#399c3c] hover:text-[#195128] underline text-xs whitespace-nowrap"
+                >
+                  Ver histórico
+                </RouterLink>
+                <button
+                  v-if="podeEmitirPdfAluno && item.alunoId"
+                  @click="emitirPdfAluno(item)"
+                  :disabled="gerandoAlunoPdfId === item.alunoId"
+                  data-testid="emitir-parecer-pdf"
+                  title="Emitir PDF"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <FileDown class="w-3.5 h-3.5" />
+                  Emitir PDF
+                </button>
+                <button
+                  v-if="podeAvaliar && item.status === 'PENDENTE'"
+                  @click="openAvaliacao(item, 'DEFERIDO')"
+                  class="p-1 text-[#399c3c] hover:text-[#195128] transition-colors"
+                  title="Deferir"
+                >
+                  <CheckCircle class="w-4 h-4" />
+                </button>
+                <button
+                  v-if="podeAvaliar && item.status === 'PENDENTE'"
+                  @click="openAvaliacao(item, 'INDEFERIDO')"
+                  class="p-1 text-[#ca1e25] hover:text-red-700 transition-colors"
+                  title="Indeferir"
+                >
+                  <XCircle class="w-4 h-4" />
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -438,6 +470,13 @@ onMounted(carregar)
             {{ tipo.nome }} (máx. {{ tipo.cargaHorariaMaxima }}h)
           </option>
         </select>
+
+        <div
+          v-if="tipoSelecionadoDescricao"
+          class="mb-3 p-2.5 bg-green-50/70 border border-green-200 rounded-lg text-xs text-gray-700 leading-relaxed"
+        >
+          {{ tipoSelecionadoDescricao }}
+        </div>
 
         <label class="block text-sm font-medium text-gray-700 mb-1">
           Horas solicitadas *

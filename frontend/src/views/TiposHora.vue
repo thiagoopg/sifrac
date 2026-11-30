@@ -6,6 +6,7 @@ import { useAuth, PERFIS } from '@/lib/auth'
 
 const { cursoId, perfil, campusId } = useAuth()
 const isCampusAdmin = computed(() => perfil.value === PERFIS.ADMIN_CAMPUS)
+const isAluno = computed(() => perfil.value === PERFIS.ALUNO)
 
 const itens = ref([])
 const loading = ref(true)
@@ -30,6 +31,13 @@ async function loadData() {
     const tiposParams = cursoId.value
       ? { cursoId: cursoId.value }
       : (isCampusAdmin.value && campusId.value ? { campusId: campusId.value } : {})
+
+    if (isAluno.value) {
+      const tipoRes = await api.get('/tipos-hora', { params: tiposParams })
+      itens.value = (tipoRes.data || []).filter(t => t.ativo)
+      return
+    }
+
     const cursosParams = isCampusAdmin.value && campusId.value ? { campusId: campusId.value } : {}
     const [tipoRes, cursoRes] = await Promise.all([
       api.get('/tipos-hora', { params: tiposParams }),
@@ -113,6 +121,7 @@ onMounted(loadData)
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Tipos de Hora Complementar</h1>
       <button
+        v-if="!isAluno"
         data-testid="botao-novo-tipo"
         class="inline-flex items-center gap-2 px-4 py-2 bg-[#399c3c] hover:bg-[#195128] text-white rounded-lg text-sm font-medium transition-colors"
         @click="openNew"
@@ -131,30 +140,48 @@ onMounted(loadData)
           <tr>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome</th>
             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descrição</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carga Máx</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Carga Máx</th>
+            <th v-if="!isAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
+            <th v-if="!isAluno" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th v-if="!isAluno" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Ações</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
-          <tr v-for="item in itens" :key="item.id" class="hover:bg-gray-50" :data-testid="'tipo-' + item.nome">
+          <tr v-for="(item, idx) in itens" :key="item.id" class="hover:bg-gray-50" :data-testid="'tipo-' + item.nome">
             <td class="px-6 py-4 font-medium text-gray-900">{{ item.nome }}</td>
-            <td class="px-6 py-4 text-gray-600 max-w-xs truncate">{{ item.descricao || '—' }}</td>
-            <td class="px-6 py-4 text-gray-800 font-medium">{{ item.cargaHorariaMaxima }}h</td>
-            <td class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
-            <td class="px-6 py-4">
+            <td class="px-6 py-4 text-gray-600 max-w-md">
+              <div v-if="item.descricao" class="relative group cursor-help">
+                <p class="truncate text-gray-600 group-hover:text-gray-900 transition-colors">
+                  {{ item.descricao }}
+                </p>
+                <div
+                  :class="[
+                    'pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-150 absolute left-0 z-40 w-80 sm:w-96 p-3.5 bg-gray-900 text-white text-xs leading-relaxed rounded-lg shadow-xl',
+                    idx < 2 ? 'top-full mt-2' : 'bottom-full mb-2'
+                  ]"
+                >
+                  <p class="font-semibold text-green-300 mb-1">{{ item.nome }}</p>
+                  <p>{{ item.descricao }}</p>
+                </div>
+              </div>
+              <span v-else class="text-gray-400">—</span>
+            </td>
+            <td class="px-6 py-4 text-gray-800 font-medium whitespace-nowrap">{{ item.cargaHorariaMaxima }}h</td>
+            <td v-if="!isAluno" class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
+            <td v-if="!isAluno" class="px-6 py-4 whitespace-nowrap">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', item.ativo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700']">
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right">
-              <button :data-testid="'edit-tipo-' + item.nome" class="text-gray-400 hover:text-[#399c3c] mr-3 transition-colors" @click="openEdit(item)">
-                <Pencil class="w-4 h-4" />
-              </button>
-              <button :data-testid="'delete-tipo-' + item.nome" class="text-gray-400 hover:text-red-600 transition-colors" @click="openDelete(item)">
-                <Trash2 class="w-4 h-4" />
-              </button>
+            <td v-if="!isAluno" class="px-6 py-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2">
+                <button :data-testid="'edit-tipo-' + item.nome" class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors" @click="openEdit(item)" title="Editar">
+                  <Pencil class="w-4 h-4" />
+                </button>
+                <button :data-testid="'delete-tipo-' + item.nome" class="p-1 text-gray-400 hover:text-red-600 transition-colors" @click="openDelete(item)" title="Desativar">
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -166,7 +193,7 @@ onMounted(loadData)
 
     <!-- Modal Create/Edit -->
     <div
-      v-if="modalOpen"
+      v-if="modalOpen && !isAluno"
       class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
       @click.self="modalOpen = false"
       @keydown.escape="modalOpen = false"
@@ -238,7 +265,7 @@ onMounted(loadData)
 
     <!-- Modal Delete Confirmation -->
     <div
-      v-if="deleteModalOpen"
+      v-if="deleteModalOpen && !isAluno"
       class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
       @click.self="deleteModalOpen = false"
       @keydown.escape="deleteModalOpen = false"

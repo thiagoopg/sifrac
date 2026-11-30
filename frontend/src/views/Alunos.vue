@@ -120,22 +120,24 @@ onMounted(async () => {
               </div>
             </td>
             <td class="px-6 py-4 text-right whitespace-nowrap">
-              <button
-                @click="emitirPdf(item)"
-                :disabled="gerandoPdfId === item.id"
-                data-testid="emitir-pdf-aluno"
-                title="Emitir Parecer PDF"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 mr-3 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
-              >
-                <FileDown class="w-3.5 h-3.5" />
-                {{ gerandoPdfId === item.id ? 'Gerando...' : 'Parecer PDF' }}
-              </button>
-              <button class="text-gray-400 hover:text-[#399c3c] mr-3 transition-colors">
-                <Eye class="w-4 h-4" />
-              </button>
-              <button class="text-gray-400 hover:text-red-600 transition-colors">
-                <Trash2 class="w-4 h-4" />
-              </button>
+              <div class="inline-flex items-center justify-end gap-2">
+                <button
+                  @click="emitirPdf(item)"
+                  :disabled="gerandoPdfId === item.id"
+                  data-testid="emitir-pdf-aluno"
+                  title="Emitir PDF"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <FileDown class="w-3.5 h-3.5" />
+                  {{ gerandoPdfId === item.id ? 'Gerando...' : 'Emitir PDF' }}
+                </button>
+                <button class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors">
+                  <Eye class="w-4 h-4" />
+                </button>
+                <button class="p-1 text-gray-400 hover:text-red-600 transition-colors">
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>

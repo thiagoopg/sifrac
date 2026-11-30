@@ -22,7 +22,7 @@ Given("que estou na página de login", async ({ page }) => {
 const CREDENCIAIS: Record<string, { login: string; senha: string }> = {
   'Administrador': { login: 'admin', senha: 'senha123' },
   'Administrador de Campus': { login: 'coordpoa', senha: 'senha12345' },
-  'Coordenador': { login: 'marceloschmitt', senha: 'marceloschmitt' },
+  'Coordenador': { login: 'coordenador', senha: 'senha123' },
   'Aluno': { login: 'thiagolima', senha: 'senha12345' },
 };
 

@@ -172,6 +172,6 @@ export const RotasPorPerfil = {
     'Dashboard', 'Cursos', 'Solicitacoes'
   ],
   [PERFIS.ALUNO]: [
-    'Dashboard', 'Solicitacoes'
+    'Dashboard', 'Solicitacoes', 'TiposHora'
   ]
 }

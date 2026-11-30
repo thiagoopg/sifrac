@@ -72,20 +72,6 @@ Funcionalidade: Gerenciamento de tipos de hora
 #      Então a operação deve ser impedida
 
 
-  Regra: Usuários sem permissão não podem gerenciar tipos de hora
-
-    #Coordenador DEVE conseguir cadastrar e editar tipo de horas
-#    Cenário: Coordenador não pode acessar a administração de tipos de hora
-#      Dado que estou autenticado como Coordenador
-#      Quando tento acessar a administração de Tipos de Hora
-#      Então o acesso deve ser negado
-
-    Cenário: Aluno não pode acessar a administração de tipos de hora
-      Dado que estou autenticado como "Aluno"
-      Quando tento acessar a administração de "Tipos de Hora"
-      Então o acesso deve ser negado
-
-
   Regra: O cadastro de tipo de hora deve validar os dados obrigatórios
 
     Cenário: Usuário tenta cadastrar tipo de hora sem informar os dados obrigatórios

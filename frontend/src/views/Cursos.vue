@@ -171,13 +171,15 @@ onMounted(loadData)
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
-            <td class="px-6 py-4 text-right">
-              <button :data-testid="'edit-curso-' + item.nome" class="text-gray-400 hover:text-[#399c3c] mr-3 transition-colors" @click="openEdit(item)">
-                <Pencil class="w-4 h-4" />
-              </button>
-              <button :data-testid="'delete-curso-' + item.nome" class="text-gray-400 hover:text-red-600 transition-colors" @click="openDelete(item)">
-                <Trash2 class="w-4 h-4" />
-              </button>
+            <td class="px-6 py-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2">
+                <button :data-testid="'edit-curso-' + item.nome" class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors" @click="openEdit(item)" title="Editar">
+                  <Pencil class="w-4 h-4" />
+                </button>
+                <button :data-testid="'delete-curso-' + item.nome" class="p-1 text-gray-400 hover:text-red-600 transition-colors" @click="openDelete(item)" title="Desativar">
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>

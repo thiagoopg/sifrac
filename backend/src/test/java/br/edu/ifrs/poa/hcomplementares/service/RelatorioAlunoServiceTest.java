@@ -58,16 +58,16 @@ class RelatorioAlunoServiceTest {
     private Usuario criarCoordenador() {
         return Usuario.builder()
                 .id(3L)
-                .nome("Marcelo Augusto Rauh Schmitt")
-                .email("marcelo.schmitt@ifrs.edu.br")
-                .loginLdap("marceloschmitt")
+                .nome("Coordenador de Curso")
+                .email("coordenador@ifrs.edu.br")
+                .loginLdap("coordenador")
                 .perfil(UserProfile.COORDENADOR)
                 .ativo(true)
                 .build();
     }
 
     private Curso criarCurso(Campus campus, Usuario coordenador, int cargaExigida) {
-        GrauCurso grau = GrauCurso.builder().id(1L).nome("Tecnológico").ativo(true).build();
+        GrauCurso grau = GrauCurso.builder().id(1L).nome("Tecnólogo").ativo(true).build();
         return Curso.builder()
                 .id(1L)
                 .campus(campus)
@@ -154,18 +154,20 @@ class RelatorioAlunoServiceTest {
 
         var relatorio = relatorioAlunoService.gerarParecerPorAlunoId(1L);
 
-        assertThat(relatorio.nomeArquivo()).isEqualTo("parecer-atividades-complementares-2024101001.pdf");
+        assertThat(relatorio.nomeArquivo()).isEqualTo("relatorio-ac-2024101001.pdf");
         assertThat(new String(relatorio.conteudo(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         String texto = extrairTextoPdf(relatorio.conteudo());
         assertThat(texto).contains("Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul");
-        assertThat(texto).contains("RELATÓRIO INDIVIDUAL E PARECER DE ATIVIDADES COMPLEMENTARES");
+        assertThat(texto).contains("Relatório de Atividades Complementares");
         assertThat(texto).contains("Thiago Adriel Oliveira de Lima");
         assertThat(texto).contains("2024101001");
         assertThat(texto).contains("Tecnologia em Sistemas para Internet");
-        assertThat(texto).contains("CARGA HORÁRIA INTEGRALIZADA");
+        assertThat(texto).contains("Tecnólogo");
+        assertThat(texto).contains("Carga horária concluída");
         assertThat(texto).contains("Curso Intensivo de Spring Boot");
         assertThat(texto).contains("certificado-spring-boot.pdf");
+        assertThat(texto).contains("Emitido via SIFRAC por Coordenador de Curso | Código:");
     }
 
     @Test
@@ -202,8 +204,8 @@ class RelatorioAlunoServiceTest {
         var relatorio = relatorioAlunoService.gerarParecerDoAlunoLogado();
 
         String texto = extrairTextoPdf(relatorio.conteudo());
-        assertThat(texto).contains("EM INTEGRALIZAÇÃO");
-        assertThat(texto).contains("FALTAM 180h");
+        assertThat(texto).contains("Em andamento");
+        assertThat(texto).contains("faltam 180h");
     }
 
     @Test

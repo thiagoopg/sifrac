@@ -3,7 +3,7 @@
 @autorizacao
 Funcionalidade: Autorização de acesso às funcionalidades
 
-  Como sistema HComplementares
+  Como sistema SIFRAC
   Quero controlar o acesso às funcionalidades de acordo com o perfil do usuário
   Para garantir que cada usuário tenha acesso somente às operações permitidas
 
@@ -83,9 +83,9 @@ Funcionalidade: Autorização de acesso às funcionalidades
       Quando acesso o sistema
       Então devo visualizar as opções de "Dashboard"
       E devo visualizar as opções de "Solicitações"
+      E devo visualizar as opções de "Tipos de Hora"
       Mas não devo visualizar a opção de "Campus"
       E não devo visualizar a opção de "Cursos"
-      E não devo visualizar a opção de "Tipos de Hora"
       E não devo visualizar a opção de "Usuários"
       E não devo visualizar a opção de "Alunos"
       E não devo visualizar a opção de Administração de Campus
@@ -103,13 +103,6 @@ Funcionalidade: Autorização de acesso às funcionalidades
     Cenário: Aluno tenta acessar a administração de cursos
       Dado que estou autenticado como "Aluno"
       Quando tento acessar a funcionalidade de "Cursos"
-      Então o acesso deve ser negado
-      E devo ser direcionado para uma página permitida ao meu perfil
-
-
-    Cenário: Aluno tenta acessar a administração de tipos de hora
-      Dado que estou autenticado como "Aluno"
-      Quando tento acessar a funcionalidade de "Tipos de Hora"
       Então o acesso deve ser negado
       E devo ser direcionado para uma página permitida ao meu perfil
 

@@ -30,15 +30,15 @@ sn: POA
 mail: coord.poa@ifrs.edu.br
 userPassword: senha123
 
-dn: uid=marceloschmitt,ou=people,dc=example,dc=com
+dn: uid=coordenador,ou=people,dc=example,dc=com
 objectClass: top
 objectClass: person
 objectClass: organizationalPerson
 objectClass: inetOrgPerson
-uid: marceloschmitt
-cn: Marcelo Augusto Rauh Schmitt
-sn: Schmitt
-mail: marcelo.schmitt@ifrs.edu.br
+uid: coordenador
+cn: Coordenador de Curso
+sn: Curso
+mail: coordenador@ifrs.edu.br
 userPassword: senha123
 
 dn: uid=thiagolima,ou=people,dc=example,dc=com

@@ -32,19 +32,19 @@ class LdapAuthoritiesPopulatorTest {
     @Test
     void getGrantedAuthorities_devePreservarPerfilCoordenadorMesmoQuandoDnPadraoPeople() {
         DirContextOperations ctx = mock(DirContextOperations.class);
-        when(ctx.getNameInNamespace()).thenReturn("uid=marceloschmitt,ou=people,dc=example,dc=com");
+        when(ctx.getNameInNamespace()).thenReturn("uid=coordenador,ou=people,dc=example,dc=com");
 
         Usuario coord = Usuario.builder()
                 .id(3L)
-                .nome("Marcelo Schmitt")
-                .loginLdap("marceloschmitt")
+                .nome("Coordenador de Curso")
+                .loginLdap("coordenador")
                 .perfil(UserProfile.COORDENADOR)
                 .ativo(true)
                 .build();
-        when(usuarioRepository.findByLoginLdap("marceloschmitt")).thenReturn(Optional.of(coord));
+        when(usuarioRepository.findByLoginLdap("coordenador")).thenReturn(Optional.of(coord));
 
         Collection<? extends GrantedAuthority> authorities =
-                populator.getGrantedAuthorities(ctx, "marceloschmitt");
+                populator.getGrantedAuthorities(ctx, "coordenador");
 
         assertThat(authorities).extracting(GrantedAuthority::getAuthority)
                 .containsExactly("ROLE_COORDENADOR");

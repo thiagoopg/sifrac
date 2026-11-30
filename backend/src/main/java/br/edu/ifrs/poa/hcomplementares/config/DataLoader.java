@@ -35,7 +35,7 @@ public class DataLoader {
         LocalDateTime now = LocalDateTime.now();
 
         // Graus
-        GrauCurso gradTecnologico = GrauCurso.builder().nome("Tecnológico").descricao("Curso de tecnologia").ativo(true).criadoEm(now).build();
+        GrauCurso gradTecnologico = GrauCurso.builder().nome("Tecnólogo").descricao("Curso Superior de Tecnologia").ativo(true).criadoEm(now).build();
         GrauCurso gradBacharelado = GrauCurso.builder().nome("Bacharelado").descricao("Bacharelado").ativo(true).criadoEm(now).build();
         grauCursoRepository.save(gradTecnologico);
         grauCursoRepository.save(gradBacharelado);
@@ -50,7 +50,7 @@ public class DataLoader {
 
         // Usuários
         Usuario admin = Usuario.builder().nome("Administrador do Sistema").email("admin@ifrs.edu.br").loginLdap("admin").perfil(UserProfile.ADMINISTRADOR).ativo(true).criadoEm(now).build();
-        Usuario coordenador = Usuario.builder().nome("Marcelo Augusto Rauh Schmitt").email("marceloschmitt@ifrs.edu.br").loginLdap("marceloschmitt").perfil(UserProfile.COORDENADOR).ativo(true).criadoEm(now).build();
+        Usuario coordenador = Usuario.builder().nome("Coordenador de Curso").email("coordenador@ifrs.edu.br").loginLdap("coordenador").perfil(UserProfile.COORDENADOR).ativo(true).criadoEm(now).build();
         Usuario aluno1 = Usuario.builder().nome("Thiago Adriel Oliveira de Lima").email("thiagolima@ifrs.edu.br").loginLdap("thiagolima").perfil(UserProfile.ALUNO).ativo(true).criadoEm(now).build();
         Usuario aluno2 = Usuario.builder().nome("Maria Silva Santos").email("mariasilva@ifrs.edu.br").loginLdap("mariasilva").perfil(UserProfile.ALUNO).ativo(true).criadoEm(now).build();
         Usuario aluno3 = Usuario.builder().nome("João Pedro Costa").email("joaopedro@ifrs.edu.br").loginLdap("joaopedro").perfil(UserProfile.ALUNO).ativo(true).criadoEm(now).build();

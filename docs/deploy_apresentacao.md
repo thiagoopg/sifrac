@@ -28,8 +28,8 @@ Todos já vêm pré-configurados no LDAP de demonstração com a senha **`senha1
 
 | Perfil | Login | Senha | O que demonstrar |
 |--------|-------|-------|------------------|
-| **ALUNO** | `thiagolima` | `senha123` | Ver progresso no Dashboard, abrir nova solicitação anexando um PDF e clicar em **Emitir Parecer PDF**. |
-| **COORDENADOR** | `marceloschmitt` | `senha123` | Avaliar (deferir/indeferir) solicitações pendentes, ver discentes do curso e clicar em **Emitir Parecer PDF** com cabeçalho oficial do IFRS. |
+| **ALUNO** | `thiagolima` | `senha123` | Ver progresso no Dashboard, consultar regras em **Tipos de Hora**, abrir solicitação com PDF e clicar em **Emitir PDF**. |
+| **COORDENADOR** | `coordenador` | `senha123` | Avaliar (deferir/indeferir) solicitações pendentes, ver alunos do curso e clicar em **Emitir PDF**. |
 | **ADMIN_CAMPUS** | `coordpoa` | `senha123` | Gerenciar cursos e tipos de hora do Campus Porto Alegre e emitir pareceres. |
 | **ADMINISTRADOR** | `admin` | `senha123` | Visão multi-campus, gestão de campi/usuários e tela **Alunos** com botão **Parecer PDF**. |
 

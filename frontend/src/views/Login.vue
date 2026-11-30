@@ -76,11 +76,11 @@ async function auth() {
         </div>
 
         <h1 class="text-2xl font-bold text-gray-900">
-          HComplementares
+          SIFRAC
         </h1>
 
         <p class="text-gray-500 text-sm mt-1">
-          IFRS — Sistema de Horas Complementares
+          IFRS — Sistema de Registro de Atividades Complementares
         </p>
       </div>
 

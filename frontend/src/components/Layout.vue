@@ -140,7 +140,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 flex">
+  <div class="h-screen overflow-hidden bg-gray-50 flex">
     <!-- Overlay Mobile -->
     <div 
       v-if="sidebarOpen" 
@@ -148,26 +148,26 @@ onMounted(() => {
       @click="sidebarOpen = false" 
     />
 
-    <!-- Sidebar Lateral -->
+    <!-- Sidebar Lateral Fixa -->
     <aside 
       :class="[
-        'fixed lg:static inset-y-0 left-0 z-30 w-64 bg-[#195128] border-r border-[rgba(255,255,255,0.15)] transform transition-transform duration-200 lg:translate-x-0', 
+        'fixed lg:static inset-y-0 left-0 z-30 w-64 h-screen flex flex-col flex-shrink-0 bg-[#195128] border-r border-[rgba(255,255,255,0.15)] transform transition-transform duration-200 lg:translate-x-0', 
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       ]"
     >
-      <div class="p-6 border-b border-[rgba(255,255,255,0.15)]">
+      <div class="p-6 border-b border-[rgba(255,255,255,0.15)] flex-shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-8 h-8 bg-[#399c3c] rounded-lg flex items-center justify-center">
             <BookOpen class="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 class="text-base font-bold text-white">HComplementares</h1>
-            <p class="text-xs text-green-200">IFRS — Porto Alegre</p>
+            <h1 class="text-base font-bold text-white tracking-wide">SIFRAC</h1>
+            <p class="text-xs text-green-200">IFRS — Atividades Complementares</p>
           </div>
         </div>
       </div>
 
-      <nav class="p-3 space-y-1">
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
         <router-link
           v-for="item in menuItems"
           :key="item.path"
@@ -176,14 +176,14 @@ onMounted(() => {
           class="flex items-center gap-3 px-3 py-2 rounded-lg text-green-100 hover:bg-white/10 hover:text-white transition-colors"
           :class="{ 'bg-white/15 text-white': route.path === item.path }"
         >
-          <component :is="item.icon" class="w-5 h-5" />
+          <component :is="item.icon" class="w-5 h-5 flex-shrink-0" />
           <span class="text-sm font-medium">{{ item.label }}</span>
         </router-link>
       </nav>
 
-      <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-[rgba(255,255,255,0.15)]">
+      <div class="p-4 border-t border-[rgba(255,255,255,0.15)] flex-shrink-0">
         <div class="flex items-center gap-3 mb-3">
-          <div class="w-8 h-8 rounded-full bg-[#399c3c] flex items-center justify-center text-white font-bold text-sm">
+          <div class="w-8 h-8 rounded-full bg-[#399c3c] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
             {{ user?.nome?.charAt(0) || 'U' }}
           </div>
           <div class="flex-1 min-w-0">
@@ -202,7 +202,7 @@ onMounted(() => {
     </aside>
 
     <!-- Conteúdo Principal -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
       <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <button @click="sidebarOpen = true" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
           <Menu class="w-5 h-5 text-gray-600" />

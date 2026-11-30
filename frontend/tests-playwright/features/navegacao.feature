@@ -94,6 +94,11 @@ Funcionalidade: Navegação pelo sistema
       Quando seleciono a opção "Solicitações"
       Então devo ser direcionado para as Solicitações
 
+    Cenário: Aluno navega para Tipos de Hora
+      Dado que estou autenticado como "Aluno"
+      Quando seleciono a opção "Tipos de Hora"
+      Então devo ser direcionado para a administração de "Tipos de Hora"
+
 
   Regra: O usuário deve conseguir retornar ao Dashboard
 

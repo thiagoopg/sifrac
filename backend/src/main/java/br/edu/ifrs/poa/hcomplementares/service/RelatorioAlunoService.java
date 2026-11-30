@@ -68,7 +68,7 @@ public class RelatorioAlunoService {
 
     private static final Locale LOCALE_PT_BR = Locale.forLanguageTag("pt-BR");
     private static final DateTimeFormatter DATA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATA_HORA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
+    private static final DateTimeFormatter DATA_HORA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter DATA_EXTENSO_FMT = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", LOCALE_PT_BR);
 
     private final AlunoRepository alunoRepository;
@@ -136,7 +136,7 @@ public class RelatorioAlunoService {
                 .mapToInt(s -> s.getHorasSolicitadas() != null ? s.getHorasSolicitadas() : 0)
                 .sum();
         int horasFaltantes = Math.max(0, cargaExigida - totalDeferidas);
-        boolean integralizado = cargaExigida > 0 && totalDeferidas >= cargaExigida;
+        boolean concluido = cargaExigida > 0 && totalDeferidas >= cargaExigida;
         int percentual = cargaExigida > 0
                 ? Math.min(100, (int) Math.round((totalDeferidas * 100.0) / cargaExigida))
                 : 0;
@@ -156,14 +156,14 @@ public class RelatorioAlunoService {
                 totalDeferidas,
                 totalPendentes,
                 horasFaltantes,
-                integralizado,
+                concluido,
                 percentual,
                 emitidoEm,
                 codigoVerificacao
         );
 
         String matriculaSanitizada = aluno.getMatricula().replaceAll("[^a-zA-Z0-9_-]", "");
-        String nomeArquivo = "parecer-atividades-complementares-" + matriculaSanitizada + ".pdf";
+        String nomeArquivo = "relatorio-ac-" + matriculaSanitizada + ".pdf";
         return new RelatorioPdfGerado(pdfBytes, nomeArquivo);
     }
 
@@ -214,37 +214,36 @@ public class RelatorioAlunoService {
             int totalDeferidas,
             int totalPendentes,
             int horasFaltantes,
-            boolean integralizado,
+            boolean concluido,
             int percentual,
             LocalDateTime emitidoEm,
             String codigoVerificacao
     ) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4, 36f, 36f, 36f, 52f);
+            Document document = new Document(PageSize.A4, 36f, 36f, 36f, 48f);
             PdfWriter writer = PdfWriter.getInstance(document, baos);
-            writer.setPageEvent(new RodapeInstitucionalEvent(emitidoEm, codigoVerificacao));
+            writer.setPageEvent(new RodapeEvent(emitidoEm, codigoVerificacao));
 
-            document.addTitle("Parecer de Atividades Complementares - " + aluno.getUsuario().getNome());
+            document.addTitle("Relatório de Atividades Complementares - " + aluno.getUsuario().getNome());
             document.addAuthor("SIFRAC - IFRS");
-            document.addSubject("Relatório Individual de Atividades Complementares");
 
             document.open();
 
             adicionarCabecalhoInstitucional(document, campus);
             adicionarTituloDocumento(document);
-            adicionarIdentificacaoDiscente(document, aluno, curso, campus, emitidoEm);
-            adicionarSinteseCargaHoraria(
+            adicionarDadosDoAluno(document, aluno, curso, campus, emitidoEm);
+            adicionarResumoDeHoras(
                     document,
                     cargaExigida,
                     totalDeferidas,
                     totalPendentes,
                     horasFaltantes,
-                    integralizado,
+                    concluido,
                     percentual
             );
-            adicionarTabelaCategorias(document, categorias, totalDeferidas);
+            adicionarTabelaTipos(document, categorias, totalDeferidas);
             adicionarTabelaAtividadesDeferidas(document, deferidas);
-            adicionarParecerFinalEAssinatura(
+            adicionarParecerFinal(
                     document,
                     aluno,
                     curso,
@@ -253,13 +252,10 @@ public class RelatorioAlunoService {
                     cargaExigida,
                     totalDeferidas,
                     horasFaltantes,
-                    integralizado,
+                    concluido,
                     emitidoEm,
                     codigoVerificacao
             );
-
-            // Nota de evolução futura: caso deseje mesclar os PDFs comprobatórios (AnexoSolicitacao)
-            // ao final deste parecer para anexar no SIPAC, basta abrir o array gerado com PdfReader/PdfCopy.
 
             document.close();
             return baos.toByteArray();
@@ -274,7 +270,7 @@ public class RelatorioAlunoService {
 
         PdfPCell logoCell = new PdfPCell();
         logoCell.setBorder(Rectangle.NO_BORDER);
-        logoCell.setFixedHeight(52f);
+        logoCell.setFixedHeight(50f);
         logoCell.setCellEvent(new LogoInstitutoFederalCellEvent());
         header.addCell(logoCell);
 
@@ -306,13 +302,13 @@ public class RelatorioAlunoService {
         barra.setSpacingAfter(12f);
 
         PdfPCell cVerde = new PdfPCell();
-        cVerde.setFixedHeight(3f);
+        cVerde.setFixedHeight(2.5f);
         cVerde.setBackgroundColor(IFRS_GREEN_DARK);
         cVerde.setBorder(Rectangle.NO_BORDER);
         barra.addCell(cVerde);
 
         PdfPCell cVermelho = new PdfPCell();
-        cVermelho.setFixedHeight(3f);
+        cVermelho.setFixedHeight(2.5f);
         cVermelho.setBackgroundColor(IFRS_RED);
         cVermelho.setBorder(Rectangle.NO_BORDER);
         barra.addCell(cVermelho);
@@ -322,66 +318,65 @@ public class RelatorioAlunoService {
 
     private void adicionarTituloDocumento(Document document) throws DocumentException {
         Font fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12.5f, IFRS_GREEN_DARK);
-        Font fSub = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, TEXT_MUTED);
-
-        Paragraph pTitulo = new Paragraph("RELATÓRIO INDIVIDUAL E PARECER DE ATIVIDADES COMPLEMENTARES", fTitulo);
+        Paragraph pTitulo = new Paragraph("Relatório de Atividades Complementares", fTitulo);
         pTitulo.setAlignment(Element.ALIGN_CENTER);
+        pTitulo.setSpacingAfter(12f);
         document.add(pTitulo);
-
-        Paragraph pSub = new Paragraph(
-                "Extrato oficial consolidado emitido pelo SIFRAC para instrução e registro acadêmico",
-                fSub
-        );
-        pSub.setAlignment(Element.ALIGN_CENTER);
-        pSub.setSpacingAfter(12f);
-        document.add(pSub);
     }
 
-    private void adicionarIdentificacaoDiscente(
+    private void adicionarDadosDoAluno(
             Document document,
             Aluno aluno,
             Curso curso,
             Campus campus,
             LocalDateTime emitidoEm
     ) throws DocumentException {
-        adicionarTituloSecao(document, "1. IDENTIFICAÇÃO DO(A) DISCENTE E VÍNCULO ACADÊMICO");
+        adicionarTituloSecao(document, "Dados do Aluno");
 
-        PdfPTable grid = new PdfPTable(new float[]{22f, 36f, 18f, 24f});
+        PdfPTable grid = new PdfPTable(new float[]{18f, 40f, 16f, 26f});
         grid.setWidthPercentage(100f);
         grid.setSpacingAfter(12f);
 
         String coordenadorNome = curso.getCoordenador() != null
                 ? curso.getCoordenador().getNome()
                 : "Coordenação do Curso";
-        String grauNome = curso.getGrau() != null ? curso.getGrau().getNome() : "Graduação";
+        String grauNome = normalizarGrau(curso.getGrau() != null ? curso.getGrau().getNome() : "Graduação");
 
-        adicionarParRotuloValor(grid, "Discente:", aluno.getUsuario().getNome(), "Matrícula:", aluno.getMatricula());
-        adicionarParRotuloValor(grid, "E-mail Institucional:", aluno.getUsuario().getEmail(), "Campus:", campus.getNome() + " (" + campus.getSigla() + ")");
+        adicionarParRotuloValor(grid, "Aluno:", aluno.getUsuario().getNome(), "Matrícula:", aluno.getMatricula());
+        adicionarParRotuloValor(grid, "E-mail:", aluno.getUsuario().getEmail(), "Campus:", campus.getNome() + " (" + campus.getSigla() + ")");
         adicionarParRotuloValor(grid, "Curso:", curso.getNome(), "Grau:", grauNome);
-        adicionarParRotuloValor(grid, "Coordenação:", coordenadorNome, "Emissão:", emitidoEm.format(DATA_HORA_FMT));
+        adicionarParRotuloValor(grid, "Coordenação:", coordenadorNome, "Data:", emitidoEm.format(DATA_HORA_FMT));
 
         document.add(grid);
     }
 
-    private void adicionarSinteseCargaHoraria(
+    private String normalizarGrau(String grau) {
+        if (grau == null) return "Graduação";
+        if ("Tecnológico".equalsIgnoreCase(grau.trim())) {
+            return "Tecnólogo";
+        }
+        return grau;
+    }
+
+    private void adicionarResumoDeHoras(
             Document document,
             int cargaExigida,
             int totalDeferidas,
             int totalPendentes,
             int horasFaltantes,
-            boolean integralizado,
+            boolean concluido,
             int percentual
     ) throws DocumentException {
-        adicionarTituloSecao(document, "2. SÍNTESE DE INTEGRALIZAÇÃO DA CARGA HORÁRIA");
+        adicionarTituloSecao(document, "Resumo de Horas");
 
         PdfPTable kpis = new PdfPTable(4);
         kpis.setWidthPercentage(100f);
         kpis.setSpacingAfter(6f);
 
-        kpis.addCell(criarCardKpi("Carga Exigida (PPC)", cargaExigida + "h", TEXT_DARK, GRAY_HEADER_BG));
-        kpis.addCell(criarCardKpi("Horas Deferidas", totalDeferidas + "h", IFRS_GREEN_DARK, IFRS_GREEN_BG));
-        kpis.addCell(criarCardKpi("Em Análise (Pendentes)", totalPendentes + "h", TEXT_DARK, GRAY_HEADER_BG));
-        kpis.addCell(criarCardKpi("Saldo Restante", horasFaltantes + "h", TEXT_DARK, GRAY_HEADER_BG));
+        kpis.addCell(criarCardKpi("Exigidas", cargaExigida + "h", TEXT_DARK, GRAY_HEADER_BG));
+        kpis.addCell(criarCardKpi("Deferidas", totalDeferidas + "h", IFRS_GREEN_DARK, IFRS_GREEN_BG));
+        kpis.addCell(criarCardKpi("Pendentes", totalPendentes + "h", TEXT_DARK, GRAY_HEADER_BG));
+        kpis.addCell(criarCardKpi("Restantes", horasFaltantes + "h", TEXT_DARK, GRAY_HEADER_BG));
 
         document.add(kpis);
 
@@ -389,47 +384,47 @@ public class RelatorioAlunoService {
         statusTable.setWidthPercentage(100f);
         statusTable.setSpacingAfter(12f);
 
-        String textoSituacao = integralizado
-                ? "SITUAÇÃO ATUAL: CARGA HORÁRIA INTEGRALIZADA (" + percentual + "%) — APTO(A) PARA CERTIFICAÇÃO / REGISTRO NO SIPAC"
-                : "SITUAÇÃO ATUAL: EM INTEGRALIZAÇÃO (" + percentual + "% CUMPRIDO) — FALTAM " + horasFaltantes + "h PARA ATINGIR O MÍNIMO DO PPC";
+        String textoSituacao = concluido
+                ? "Situação: Carga horária concluída (" + percentual + "%)"
+                : "Situação: Em andamento (" + percentual + "% concluído — faltam " + horasFaltantes + "h)";
 
         Font fStatus = FontFactory.getFont(
                 FontFactory.HELVETICA_BOLD,
-                9f,
-                integralizado ? IFRS_GREEN_DARK : AMBER_TEXT
+                8.5f,
+                concluido ? IFRS_GREEN_DARK : AMBER_TEXT
         );
 
         PdfPCell banner = new PdfPCell(new Phrase(textoSituacao, fStatus));
         banner.setHorizontalAlignment(Element.ALIGN_CENTER);
-        banner.setPadding(7f);
-        banner.setBackgroundColor(integralizado ? IFRS_GREEN_BG : AMBER_BG);
-        banner.setBorderColor(integralizado ? IFRS_GREEN : new Color(245, 158, 11));
-        banner.setBorderWidth(1f);
+        banner.setPadding(6f);
+        banner.setBackgroundColor(concluido ? IFRS_GREEN_BG : AMBER_BG);
+        banner.setBorderColor(concluido ? IFRS_GREEN : new Color(245, 158, 11));
+        banner.setBorderWidth(0.8f);
         statusTable.addCell(banner);
 
         document.add(statusTable);
     }
 
-    private void adicionarTabelaCategorias(
+    private void adicionarTabelaTipos(
             Document document,
             List<ResumoCategoria> categorias,
             int totalDeferidas
     ) throws DocumentException {
-        adicionarTituloSecao(document, "3. QUADRO CONSOLIDADO POR MODALIDADE / CATEGORIA");
+        adicionarTituloSecao(document, "Horas por Tipo de Atividade");
 
-        PdfPTable tabela = new PdfPTable(new float[]{46f, 18f, 18f, 18f});
+        PdfPTable tabela = new PdfPTable(new float[]{48f, 18f, 16f, 18f});
         tabela.setWidthPercentage(100f);
         tabela.setSpacingAfter(12f);
         tabela.setHeaderRows(1);
 
-        adicionarCabecalhoColuna(tabela, "Categoria / Modalidade", Element.ALIGN_LEFT);
-        adicionarCabecalhoColuna(tabela, "Limite Máx. PPC", Element.ALIGN_CENTER);
-        adicionarCabecalhoColuna(tabela, "Qtd. Deferidas", Element.ALIGN_CENTER);
+        adicionarCabecalhoColuna(tabela, "Tipo de Atividade", Element.ALIGN_LEFT);
+        adicionarCabecalhoColuna(tabela, "Limite Máximo", Element.ALIGN_CENTER);
+        adicionarCabecalhoColuna(tabela, "Deferidas", Element.ALIGN_CENTER);
         adicionarCabecalhoColuna(tabela, "Horas Aproveitadas", Element.ALIGN_RIGHT);
 
         if (categorias.isEmpty()) {
             PdfPCell vazio = new PdfPCell(new Phrase(
-                    "Nenhuma modalidade configurada para o curso.",
+                    "Nenhum tipo de atividade configurado para o curso.",
                     FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 8.5f, TEXT_MUTED)
             ));
             vazio.setColspan(4);
@@ -441,7 +436,7 @@ public class RelatorioAlunoService {
             int idx = 0;
             for (ResumoCategoria cat : categorias) {
                 Color bg = (idx++ % 2 == 1) ? GRAY_ZEBRA_BG : Color.WHITE;
-                String limite = cat.limiteMaximo() != null ? cat.limiteMaximo() + "h" : "Livre";
+                String limite = cat.limiteMaximo() != null ? cat.limiteMaximo() + "h" : "—";
                 adicionarCelulaDado(tabela, cat.nome(), Element.ALIGN_LEFT, bg, false);
                 adicionarCelulaDado(tabela, limite, Element.ALIGN_CENTER, bg, false);
                 adicionarCelulaDado(tabela, String.valueOf(cat.qtdDeferidas()), Element.ALIGN_CENTER, bg, false);
@@ -449,7 +444,7 @@ public class RelatorioAlunoService {
             }
 
             Font fTotal = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, IFRS_GREEN_DARK);
-            PdfPCell lblTotal = new PdfPCell(new Phrase("TOTAL DE HORAS VALIDADAS", fTotal));
+            PdfPCell lblTotal = new PdfPCell(new Phrase("Total de horas deferidas", fTotal));
             lblTotal.setColspan(3);
             lblTotal.setPadding(6f);
             lblTotal.setBackgroundColor(IFRS_GREEN_BG);
@@ -471,23 +466,23 @@ public class RelatorioAlunoService {
             Document document,
             List<SolicitacaoHoraComplementar> deferidas
     ) throws DocumentException {
-        adicionarTituloSecao(document, "4. RELAÇÃO DETALHADA DAS ATIVIDADES DEFERIDAS");
+        adicionarTituloSecao(document, "Atividades Deferidas");
 
-        PdfPTable tabela = new PdfPTable(new float[]{10f, 36f, 20f, 12f, 10f, 12f});
+        PdfPTable tabela = new PdfPTable(new float[]{9f, 38f, 21f, 12f, 10f, 10f});
         tabela.setWidthPercentage(100f);
         tabela.setSpacingAfter(14f);
         tabela.setHeaderRows(1);
 
-        adicionarCabecalhoColuna(tabela, "Prot.", Element.ALIGN_CENTER);
-        adicionarCabecalhoColuna(tabela, "Atividade / Comprovante / Parecer", Element.ALIGN_LEFT);
-        adicionarCabecalhoColuna(tabela, "Categoria", Element.ALIGN_LEFT);
-        adicionarCabecalhoColuna(tabela, "Avaliação", Element.ALIGN_CENTER);
+        adicionarCabecalhoColuna(tabela, "ID", Element.ALIGN_CENTER);
+        adicionarCabecalhoColuna(tabela, "Atividade", Element.ALIGN_LEFT);
+        adicionarCabecalhoColuna(tabela, "Tipo", Element.ALIGN_LEFT);
+        adicionarCabecalhoColuna(tabela, "Data", Element.ALIGN_CENTER);
         adicionarCabecalhoColuna(tabela, "Solic.", Element.ALIGN_RIGHT);
         adicionarCabecalhoColuna(tabela, "Defer.", Element.ALIGN_RIGHT);
 
         if (deferidas.isEmpty()) {
             PdfPCell vazio = new PdfPCell(new Phrase(
-                    "Nenhuma solicitação de atividade complementar consta como DEFERIDA até a presente data.",
+                    "Nenhuma solicitação deferida até o momento.",
                     FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 8.5f, TEXT_MUTED)
             ));
             vazio.setColspan(6);
@@ -498,7 +493,7 @@ public class RelatorioAlunoService {
         } else {
             Font fRegular = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, TEXT_DARK);
             Font fBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, TEXT_DARK);
-            Font fDetalhe = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 7.5f, TEXT_MUTED);
+            Font fDetalhe = FontFactory.getFont(FontFactory.HELVETICA, 7.5f, TEXT_MUTED);
 
             int idx = 0;
             for (SolicitacaoHoraComplementar s : deferidas) {
@@ -517,13 +512,10 @@ public class RelatorioAlunoService {
                     String nomesAnexos = s.getAnexos().stream()
                             .map(AnexoSolicitacao::getNomeArquivo)
                             .collect(Collectors.joining(", "));
-                    desc.add(new Chunk("\nComprovante(s): " + nomesAnexos, fDetalhe));
+                    desc.add(new Chunk("\nAnexo: " + nomesAnexos, fDetalhe));
                 }
                 if (s.getJustificativaCoordenador() != null && !s.getJustificativaCoordenador().isBlank()) {
-                    desc.add(new Chunk("\nObs. Coordenação: " + s.getJustificativaCoordenador(), fDetalhe));
-                }
-                if (s.getCoordenador() != null) {
-                    desc.add(new Chunk("\nAvaliado por: " + s.getCoordenador().getNome(), fDetalhe));
+                    desc.add(new Chunk("\nObs.: " + s.getJustificativaCoordenador(), fDetalhe));
                 }
 
                 PdfPCell cDesc = new PdfPCell(desc);
@@ -559,7 +551,7 @@ public class RelatorioAlunoService {
         document.add(tabela);
     }
 
-    private void adicionarParecerFinalEAssinatura(
+    private void adicionarParecerFinal(
             Document document,
             Aluno aluno,
             Curso curso,
@@ -568,90 +560,51 @@ public class RelatorioAlunoService {
             int cargaExigida,
             int totalDeferidas,
             int horasFaltantes,
-            boolean integralizado,
+            boolean concluido,
             LocalDateTime emitidoEm,
             String codigoVerificacao
     ) throws DocumentException {
-        adicionarTituloSecao(document, "5. PARECER ACADÊMICO E AUTENTICAÇÃO");
+        adicionarTituloSecao(document, "Parecer");
 
         Font fTexto = FontFactory.getFont(FontFactory.HELVETICA, 9f, TEXT_DARK);
-        String textoParecer;
-        if (integralizado) {
-            textoParecer = String.format(
-                    "Declara-se, para fins de instrução processual junto ao SIPAC e demais registros acadêmicos do " +
-                    "Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul (%s), que o(a) discente %s " +
-                    "(matrícula %s) cumpriu integralmente a carga horária mínima de %dh exigida no Projeto Pedagógico do " +
-                    "Curso de %s, contabilizando %dh de Atividades Complementares devidamente analisadas e deferidas.",
-                    campus.getNome(),
-                    aluno.getUsuario().getNome(),
-                    aluno.getMatricula(),
-                    cargaExigida,
-                    curso.getNome(),
-                    totalDeferidas
-            );
-        } else {
-            textoParecer = String.format(
-                    "Declara-se, para fins de acompanhamento acadêmico junto ao Instituto Federal de Educação, Ciência e " +
-                    "Tecnologia do Rio Grande do Sul (%s), que o(a) discente %s (matrícula %s) contabiliza até a presente " +
-                    "data %dh deferidas de um total de %dh exigidas no Projeto Pedagógico do Curso de %s, restando %dh " +
-                    "para a integralização completa do componente de Atividades Complementares.",
-                    campus.getNome(),
-                    aluno.getUsuario().getNome(),
-                    aluno.getMatricula(),
-                    totalDeferidas,
-                    cargaExigida,
-                    curso.getNome(),
-                    horasFaltantes
-            );
-        }
+        String textoParecer = concluido
+                ? String.format(
+                        "O(a) aluno(a) %s (matrícula %s) cumpriu a carga horária mínima de %dh de Atividades Complementares exigida pelo curso de %s, totalizando %dh deferidas.",
+                        aluno.getUsuario().getNome(),
+                        aluno.getMatricula(),
+                        cargaExigida,
+                        curso.getNome(),
+                        totalDeferidas
+                )
+                : String.format(
+                        "O(a) aluno(a) %s (matrícula %s) possui até a presente data %dh deferidas de um total de %dh exigidas pelo curso de %s, restando %dh a cumprir.",
+                        aluno.getUsuario().getNome(),
+                        aluno.getMatricula(),
+                        totalDeferidas,
+                        cargaExigida,
+                        curso.getNome(),
+                        horasFaltantes
+                );
 
         Paragraph pParecer = new Paragraph(textoParecer, fTexto);
         pParecer.setAlignment(Element.ALIGN_JUSTIFIED);
         pParecer.setLeading(13.5f);
-        pParecer.setSpacingAfter(14f);
+        pParecer.setSpacingAfter(10f);
         document.add(pParecer);
 
         String localData = campus.getCidade() + "/" + campus.getUf() + ", " + emitidoEm.format(DATA_EXTENSO_FMT) + ".";
-        Paragraph pData = new Paragraph(localData, FontFactory.getFont(FontFactory.HELVETICA, 9f, TEXT_DARK));
+        Paragraph pData = new Paragraph(localData, FontFactory.getFont(FontFactory.HELVETICA, 8.5f, TEXT_DARK));
         pData.setAlignment(Element.ALIGN_RIGHT);
-        pData.setSpacingAfter(26f);
+        pData.setSpacingAfter(18f);
         document.add(pData);
 
-        String coordenadorNome = curso.getCoordenador() != null
-                ? curso.getCoordenador().getNome()
-                : "Coordenação do Curso";
-
-        PdfPTable assinaturaTable = new PdfPTable(new float[]{18f, 64f, 18f});
-        assinaturaTable.setWidthPercentage(100f);
-        assinaturaTable.setKeepTogether(true);
-
-        PdfPCell leftPad = new PdfPCell();
-        leftPad.setBorder(Rectangle.NO_BORDER);
-        assinaturaTable.addCell(leftPad);
-
-        Paragraph blocoAssinatura = new Paragraph();
-        blocoAssinatura.setAlignment(Element.ALIGN_CENTER);
-        blocoAssinatura.setLeading(12f);
-        blocoAssinatura.add(new Chunk(coordenadorNome + "\n", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, TEXT_DARK)));
-        blocoAssinatura.add(new Chunk("Coordenação do Curso de " + curso.getNome() + "\n", FontFactory.getFont(FontFactory.HELVETICA, 8f, TEXT_MUTED)));
-        blocoAssinatura.add(new Chunk(
-                "Emitido via SIFRAC por " + emissor.getNome() + " | Código: " + codigoVerificacao,
-                FontFactory.getFont(FontFactory.HELVETICA, 7.5f, TEXT_MUTED)
-        ));
-
-        PdfPCell signCell = new PdfPCell(blocoAssinatura);
-        signCell.setBorder(Rectangle.TOP);
-        signCell.setBorderColor(TEXT_DARK);
-        signCell.setBorderWidth(0.8f);
-        signCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        signCell.setPaddingTop(6f);
-        assinaturaTable.addCell(signCell);
-
-        PdfPCell rightPad = new PdfPCell();
-        rightPad.setBorder(Rectangle.NO_BORDER);
-        assinaturaTable.addCell(rightPad);
-
-        document.add(assinaturaTable);
+        String linhaEmissao = "Emitido via SIFRAC por " + emissor.getNome() + " | Código: " + codigoVerificacao;
+        Paragraph pEmissao = new Paragraph(
+                linhaEmissao,
+                FontFactory.getFont(FontFactory.HELVETICA, 8f, TEXT_MUTED)
+        );
+        pEmissao.setAlignment(Element.ALIGN_CENTER);
+        document.add(pEmissao);
     }
 
     private void adicionarTituloSecao(Document document, String titulo) throws DocumentException {
@@ -746,9 +699,6 @@ public class RelatorioAlunoService {
         }
     }
 
-    /**
-     * Desenha o símbolo oficial dos Institutos Federais (grade 3x4: círculo vermelho + 9 blocos verdes).
-     */
     private static class LogoInstitutoFederalCellEvent implements PdfPCellEvent {
         private static final int[][] BLOCOS_VERDES = {
                 {0, 1}, {0, 2},
@@ -770,14 +720,12 @@ public class RelatorioAlunoService {
             float startX = position.getLeft() + (position.getWidth() - gridW) / 2f;
             float topY = position.getTop() - (position.getHeight() - gridH) / 2f;
 
-            // Círculo vermelho (linha 0, coluna 0)
             float cx = startX + size / 2f;
             float cy = topY - size / 2f;
             cb.setColorFill(IFRS_RED);
             cb.circle(cx, cy, size / 2f);
             cb.fill();
 
-            // 9 blocos verdes com cantos suavizados
             cb.setColorFill(IFRS_GREEN);
             for (int[] rc : BLOCOS_VERDES) {
                 int row = rc[0];
@@ -792,12 +740,12 @@ public class RelatorioAlunoService {
         }
     }
 
-    private static class RodapeInstitucionalEvent extends PdfPageEventHelper {
+    private static class RodapeEvent extends PdfPageEventHelper {
         private final String textoEsquerda;
 
-        RodapeInstitucionalEvent(LocalDateTime emitidoEm, String codigoVerificacao) {
-            this.textoEsquerda = "SIFRAC — IFRS | Emitido em " + emitidoEm.format(DATA_HORA_FMT)
-                    + " | Autenticidade: " + codigoVerificacao;
+        RodapeEvent(LocalDateTime emitidoEm, String codigoVerificacao) {
+            this.textoEsquerda = "SIFRAC — IFRS | " + emitidoEm.format(DATA_HORA_FMT)
+                    + " | Código: " + codigoVerificacao;
         }
 
         @Override

@@ -96,7 +96,7 @@ const permissoes = {
     'COORDENADOR',
     'ALUNO'
   ],
-  TiposHora: ['ADMINISTRADOR', 'ADMIN_CAMPUS', 'COORDENADOR'],
+  TiposHora: ['ADMINISTRADOR', 'ADMIN_CAMPUS', 'COORDENADOR', 'ALUNO'],
   Usuarios: ['ADMINISTRADOR'],
   AdminCampus: ['ADMINISTRADOR', 'ADMIN_CAMPUS']
 }

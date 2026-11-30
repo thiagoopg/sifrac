@@ -189,7 +189,7 @@ onMounted(() => {
               class="inline-flex items-center gap-2 px-4 py-2 bg-white text-[#195128] hover:bg-green-50 rounded-lg text-xs font-semibold shadow-sm transition-colors disabled:opacity-60"
             >
               <FileDown class="w-4 h-4" />
-              {{ gerandoMeuPdf ? 'Gerando PDF...' : 'Emitir Parecer PDF' }}
+              {{ gerandoMeuPdf ? 'Gerando...' : 'Emitir PDF' }}
             </button>
             <div class="text-right">
               <div class="text-3xl font-bold">{{ alunoStats.horasDeferidas }}h</div>
@@ -254,11 +254,8 @@ onMounted(() => {
       </div>
 
       <div v-if="perfil === PERFIS.COORDENADOR && alunosCurso.length > 0" class="bg-white rounded-xl border border-gray-100 shadow-sm mb-8">
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-semibold text-gray-900">Discentes do Curso — Emissão de Parecer</h2>
-            <p class="text-xs text-gray-500 mt-0.5">Emita o parecer oficial em PDF com cabeçalho do IFRS para anexar ao processo no SIPAC</p>
-          </div>
+        <div class="px-6 py-4 border-b border-gray-100">
+          <h2 class="text-base font-semibold text-gray-900">Alunos do Curso</h2>
         </div>
         <div class="divide-y divide-gray-100">
           <div
@@ -278,7 +275,7 @@ onMounted(() => {
                   v-if="(aluno.cargaHorariaExigida ?? 0) > 0 && (aluno.horasDeferidas ?? 0) >= aluno.cargaHorariaExigida"
                   class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700"
                 >
-                  Integralizado
+                  Concluído
                 </span>
               </div>
               <button
@@ -288,7 +285,7 @@ onMounted(() => {
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#399c3c] hover:bg-[#195128] text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
               >
                 <FileDown class="w-3.5 h-3.5" />
-                {{ gerandoAlunoPdfId === aluno.id ? 'Gerando...' : 'Emitir Parecer PDF' }}
+                {{ gerandoAlunoPdfId === aluno.id ? 'Gerando...' : 'Emitir PDF' }}
               </button>
             </div>
           </div>
@@ -331,23 +328,25 @@ onMounted(() => {
                 </span>
               </td>
               <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-right whitespace-nowrap">
-                <button
-                  v-if="perfil === PERFIS.COORDENADOR && s.status === 'PENDENTE'"
-                  @click="handleAvaliar(s)"
-                  class="px-3 py-1.5 mr-2 bg-[#399c3c] text-white text-xs font-medium rounded-lg hover:bg-[#195128] transition-colors"
-                >
-                  Avaliar
-                </button>
-                <button
-                  v-if="s.alunoId"
-                  @click="handleEmitirPdfAluno(s.alunoId, s.matriculaAluno)"
-                  :disabled="gerandoAlunoPdfId === s.alunoId"
-                  title="Emitir Parecer PDF do Aluno"
-                  class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <FileDown class="w-3.5 h-3.5" />
-                  PDF
-                </button>
+                <div class="inline-flex items-center justify-end gap-2">
+                  <button
+                    v-if="perfil === PERFIS.COORDENADOR && s.status === 'PENDENTE'"
+                    @click="handleAvaliar(s)"
+                    class="px-3 py-1.5 bg-[#399c3c] text-white text-xs font-medium rounded-lg hover:bg-[#195128] transition-colors"
+                  >
+                    Avaliar
+                  </button>
+                  <button
+                    v-if="s.alunoId"
+                    @click="handleEmitirPdfAluno(s.alunoId, s.matriculaAluno)"
+                    :disabled="gerandoAlunoPdfId === s.alunoId"
+                    title="Emitir PDF"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-green-50 text-[#195128] hover:bg-[#399c3c] hover:text-white text-xs font-medium rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    <FileDown class="w-3.5 h-3.5" />
+                    Emitir PDF
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
