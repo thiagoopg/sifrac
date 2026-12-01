@@ -84,20 +84,10 @@ export class SolicitacoesPage extends BasePage {
     if (tituloRecemCriado) {
       alvo = linhas.filter({ hasText: tituloRecemCriado }).first();
     } else if (status) {
-      const comAuditoria = linhas
-        .filter({ hasText: status })
-        .filter({ hasNotText: 'Curso de Extensao em Desenvolvimento Web' });
-      alvo = (await comAuditoria.count()) > 0 ? comAuditoria.first() : linhas.filter({ hasText: status }).first();
+      alvo = linhas.filter({ hasText: status }).first();
     } else {
-      const avaliadasComAuditoria = this.linhasAvaliadas().filter({
-        hasNotText: 'Curso de Extensao em Desenvolvimento Web',
-      });
-      if ((await avaliadasComAuditoria.count()) > 0) {
-        alvo = avaliadasComAuditoria.first();
-      } else {
-        const avaliadas = this.linhasAvaliadas();
-        alvo = (await avaliadas.count()) > 0 ? avaliadas.first() : linhas.first();
-      }
+      const avaliadas = this.linhasAvaliadas();
+      alvo = (await avaliadas.count()) > 0 ? avaliadas.first() : linhas.first();
     }
 
     await alvo.getByTestId('ver-historico').click();

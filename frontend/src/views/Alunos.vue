@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue'
 import api from '@/services/api'
-import { Plus, Eye, Trash2, FileDown } from 'lucide-vue-next'
+import { FileDown } from 'lucide-vue-next'
 import { baixarParecerPorAluno } from '@/lib/relatorios'
 
 const itens = ref([])
@@ -77,10 +77,6 @@ onMounted(async () => {
   <div>
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Alunos</h1>
-      <button class="inline-flex items-center gap-2 px-4 py-2 bg-[#399c3c] hover:bg-[#195128] text-white rounded-lg text-sm font-medium transition-colors">
-        <Plus class="w-4 h-4" />
-        Novo Aluno
-      </button>
     </div>
 
     <div v-if="erroRelatorio" class="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5">
@@ -160,12 +156,6 @@ onMounted(async () => {
                 >
                   <FileDown class="w-3.5 h-3.5" />
                   {{ gerandoPdfId === item.id ? 'Gerando...' : 'Emitir PDF' }}
-                </button>
-                <button class="p-1 text-gray-400 hover:text-[#399c3c] transition-colors">
-                  <Eye class="w-4 h-4" />
-                </button>
-                <button class="p-1 text-gray-400 hover:text-red-600 transition-colors">
-                  <Trash2 class="w-4 h-4" />
                 </button>
               </div>
             </td>

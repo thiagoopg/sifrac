@@ -10,6 +10,7 @@ Given("existe um aluno cadastrado", async () => {});
 Then("devo visualizar os alunos cadastrados", async ({ page }) => {
   const alunos = new AlunosPage(page);
   await expect(alunos.primeiraLinhaTabela()).toBeVisible();
+  await expect(alunos.botaoNovoAluno()).toHaveCount(0);
 });
 
 When("acesso os dados do aluno", async ({ page }) => {

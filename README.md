@@ -273,18 +273,29 @@ Acesse: **http://localhost:5173**
 
 ## 🧪 Testes
 
+### Backend (JUnit 5 + Mockito)
+
 ```bash
 cd backend
 mvn test
 ```
 
-**52 testes automatizados** cobrindo:
+**59 testes automatizados** cobrindo:
 
-- EmailService
-- EmailResumoPendenciasService
-- AvaliacaoAlunoListener
-- ResumoPendenciasListener
-- Repository e Services
+- RelatorioAlunoService (extração e validação do texto completo do PDF)
+- LdapAuthoritiesPopulator e perfil cloud (LDAP embutido + SPA)
+- EmailService e EmailResumoPendenciasService
+- AvaliacaoAlunoListener e ResumoPendenciasListener
+- Repositories e Services
+
+### Frontend E2E (Playwright BDD + Page Object Model)
+
+```bash
+cd frontend
+npm test
+```
+
+**136 cenários BDD em português** cobrindo autenticação, autorização por perfil, navegação, gerenciamento de campi, cursos, alunos, usuários, tipos de hora, solicitações, auditoria e emissão de relatórios em PDF.
 
 ---
 

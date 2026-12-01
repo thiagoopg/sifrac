@@ -1,41 +1,29 @@
 import { createBdd } from 'playwright-bdd';
+import { expect } from '@playwright/test';
 import { UsuariosPage } from '../pages/usuarios.page';
 import { CampusAdminsPage } from '../pages/campus-admins.page';
 
 const { Given, When, Then } = createBdd();
 
-/**
- * Steps para a feature: Usuários
- */
-
-// ── Listagem / consulta ────────────────────────────────────────────────────────
-
 Then("devo visualizar os usuários cadastrados", async ({ page }) => {
   const usuarios = new UsuariosPage(page);
-  await usuarios.expectUsuariosCadastrados();
+  await expect(usuarios.primeiraLinhaTabela()).toBeVisible();
 });
 
-Given("existe um usuário cadastrado", async () => {
-  // pré-condição coberta pelos dados de seed
-});
+Given("existe um usuário cadastrado", async () => {});
 
-Given("existem usuários cadastrados", async () => {
-  // pré-condição coberta pelos dados de seed
-});
+Given("existem usuários cadastrados", async () => {});
 
 When("acesso os dados do usuário", async ({ page }) => {
-  // Não há página de detalhe; a listagem já exibe os dados do usuário.
   const usuarios = new UsuariosPage(page);
   await usuarios.abrirPagina();
-  await usuarios.expectUsuariosCadastrados();
+  await expect(usuarios.primeiraLinhaTabela()).toBeVisible();
 });
 
 Then("devo visualizar as informações do usuário", async ({ page }) => {
   const usuarios = new UsuariosPage(page);
-  await usuarios.expectInformacoesUsuario();
+  await expect(usuarios.primeiraLinhaTabela()).toBeVisible();
 });
-
-// ── Pesquisa ───────────────────────────────────────────────────────────────────
 
 When("pesquiso por um usuário", async ({ page }) => {
   const usuarios = new UsuariosPage(page);
@@ -48,12 +36,28 @@ When("pesquiso por um usuário", async ({ page }) => {
 Then("devo visualizar o usuário correspondente à pesquisa", async ({ page }) => {
   const termo = (page as any).__buscaUsuario as string;
   const usuarios = new UsuariosPage(page);
-  await usuarios.expectLinhasContem(termo);
+  const linhas = usuarios.linhasTabela();
+  await expect(linhas.first()).toBeVisible();
+  const total = await linhas.count();
+  for (let i = 0; i < total; i++) {
+    await expect(linhas.nth(i)).toContainText(termo);
+  }
 });
 
-// ── Administração de campus (vínculo) ──────────────────────────────────────────
-// O passo "acesso a administração de "campus"" é definido em shared.steps.ts
-// (rotas para /admin-campus quando o destino é "campus" minúsculo).
+When("abro a edição do usuário {string} na listagem de usuários", async ({ page }, loginLdap) => {
+  const usuarios = new UsuariosPage(page);
+  await usuarios.abrirPagina();
+  (page as any).__loginUsuarioEditado = loginLdap as string;
+  await usuarios.abrirEdicaoPorLogin(loginLdap as string);
+});
+
+Then("devo visualizar o campus vinculado na linha e o perfil {string} selecionado no formulário", async ({ page }, perfilEsperado) => {
+  const usuarios = new UsuariosPage(page);
+  const loginLdap = (page as any).__loginUsuarioEditado as string;
+  await expect(usuarios.linhaPorLogin(loginLdap)).toContainText('Campus Porto Alegre');
+  expect(await usuarios.obterValorPerfilModal()).toBe(perfilEsperado as string);
+  await expect(usuarios.selectCampusModal()).toBeVisible();
+});
 
 Then("devo visualizar os administradores vinculados aos campus", async ({ page }) => {
   const campusAdmins = new CampusAdminsPage(page);
@@ -61,7 +65,6 @@ Then("devo visualizar os administradores vinculados aos campus", async ({ page }
 });
 
 Given("existe um administrador vinculado a um campus", async ({ page }) => {
-  // Cria um administrador de campus descartável para não afetar as demais massas.
   const sufixo = Date.now();
   const nome = `Admin Descartavel ${sufixo}`;
   const resp = await page.request.post('/api/v1/usuarios', {

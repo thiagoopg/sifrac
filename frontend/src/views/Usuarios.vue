@@ -1,32 +1,49 @@
 <script setup>
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import api from '@/services/api'
 import { Plus, Pencil, Trash2 } from 'lucide-vue-next'
 import { useAuth, PERFIS } from '@/lib/auth'
 
 const itens = ref([])
+const campuses = ref([])
 const loading = ref(true)
 const busca = ref('')
+
+const rotulosPerfil = {
+  ADMINISTRADOR: 'Administrador',
+  ADMIN_CAMPUS: 'Admin. de Campus',
+  COORDENADOR: 'Coordenador',
+  ALUNO: 'Aluno'
+}
+
+function perfilLabel(p) {
+  return rotulosPerfil[p] || p
+}
+
+function perfilBadgeClass(p) {
+  if (p === PERFIS.ADMINISTRADOR) return 'bg-red-50 text-red-700'
+  if (p === PERFIS.ADMIN_CAMPUS) return 'bg-blue-50 text-blue-700'
+  if (p === PERFIS.COORDENADOR) return 'bg-yellow-50 text-yellow-700'
+  return 'bg-green-50 text-green-700'
+}
 
 const itensFiltrados = computed(() => {
   const termo = busca.value.trim().toLowerCase()
   if (!termo) return itens.value
   return itens.value.filter(u =>
-    [u.nome, u.email, u.loginLdap]
+    [u.nome, u.email, u.loginLdap, u.campusNome]
       .filter(Boolean)
       .some(valor => String(valor).toLowerCase().includes(termo))
   )
 })
 
-// Modal create/edit
 const modalOpen = ref(false)
 const editingId = ref(null)
-const form = ref({ nome: '', email: '', loginLdap: '', perfil: PERFIS.ALUNO })
+const form = ref({ nome: '', email: '', loginLdap: '', perfil: PERFIS.ALUNO, campusId: null })
 const formError = ref('')
 const saving = ref(false)
 const toggleAtivo = ref(true)
 
-// Modal delete
 const deleteModalOpen = ref(false)
 const deletingItem = ref(null)
 const deleteError = ref('')
@@ -34,7 +51,6 @@ const deleting = ref(false)
 
 const isEdit = ref(false)
 
-// Novo: filtro por campus para admins de campus
 const { perfil: currentPerfil, campusId } = useAuth()
 const isCampusAdmin = computed(() => currentPerfil.value === PERFIS.ADMIN_CAMPUS)
 const campusFilter = computed(() => isCampusAdmin.value ? campusId.value : null)
@@ -42,8 +58,13 @@ const campusFilter = computed(() => isCampusAdmin.value ? campusId.value : null)
 async function loadItems() {
   loading.value = true
   try {
-    const res = await api.get(`/usuarios?campusId=${campusFilter.value}`)
-    itens.value = res.data
+    const params = campusFilter.value ? { campusId: campusFilter.value } : {}
+    const [res, campusRes] = await Promise.all([
+      api.get('/usuarios', { params }),
+      api.get('/campuses').catch(() => ({ data: [] }))
+    ])
+    itens.value = res.data || []
+    campuses.value = campusRes.data || []
   } finally {
     loading.value = false
   }
@@ -52,7 +73,7 @@ async function loadItems() {
 function openNew() {
   editingId.value = null
   isEdit.value = false
-  form.value = { nome: '', email: '', loginLdap: '', perfil: PERFIS.ALUNO }
+  form.value = { nome: '', email: '', loginLdap: '', perfil: PERFIS.ALUNO, campusId: null }
   toggleAtivo.value = true
   formError.value = ''
   modalOpen.value = true
@@ -61,7 +82,13 @@ function openNew() {
 function openEdit(item) {
   editingId.value = item.id
   isEdit.value = true
-  form.value = { nome: item.nome, email: item.email, loginLdap: item.loginLdap, perfil: item.perfil }
+  form.value = {
+    nome: item.nome,
+    email: item.email,
+    loginLdap: item.loginLdap,
+    perfil: item.perfil,
+    campusId: item.campusId ?? null
+  }
   toggleAtivo.value = item.ativo
   formError.value = ''
   modalOpen.value = true
@@ -79,9 +106,20 @@ async function saveForm() {
     formError.value = 'Preencha todos os campos obrigatórios.'
     return
   }
+  if (form.value.perfil === PERFIS.ADMIN_CAMPUS && !form.value.campusId) {
+    formError.value = 'Selecione o campus para o Administrador de Campus.'
+    return
+  }
   saving.value = true
   try {
-    const body = { ...form.value, ativo: toggleAtivo.value }
+    const body = {
+      nome: form.value.nome,
+      email: form.value.email,
+      loginLdap: form.value.loginLdap,
+      perfil: form.value.perfil,
+      campusId: form.value.perfil === PERFIS.ADMIN_CAMPUS ? form.value.campusId : null,
+      ativo: toggleAtivo.value
+    }
     if (isEdit.value) {
       await api.put(`/usuarios/${editingId.value}`, body)
     } else {
@@ -127,13 +165,6 @@ onMounted(loadItems)
   <div>
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Usuários</h1>
-      <input
-        v-model="busca"
-        type="search"
-        data-testid="busca-usuario"
-        placeholder="Buscar usuário..."
-        class="w-64 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
-      />
       <button
         data-testid="botao-novo-usuario"
         class="inline-flex items-center gap-2 px-4 py-2 bg-[#399c3c] hover:bg-[#195128] text-white rounded-lg text-sm font-medium transition-colors"
@@ -145,6 +176,16 @@ onMounted(loadItems)
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="p-4 border-b border-gray-100 flex flex-wrap gap-3">
+        <input
+          v-model="busca"
+          type="search"
+          data-testid="busca-usuario"
+          placeholder="Buscar usuário..."
+          class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        />
+      </div>
+
       <div v-if="loading" class="p-8 text-center">
         <div class="animate-spin w-6 h-6 border-2 border-green-200 border-t-[#399c3c] rounded-full mx-auto" />
       </div>
@@ -165,23 +206,16 @@ onMounted(loadItems)
             <td class="px-6 py-4 font-medium text-gray-900">{{ item.nome }}</td>
             <td class="px-6 py-4 text-gray-600">{{ item.email }}</td>
             <td class="px-6 py-4 font-mono text-xs text-gray-600">{{ item.loginLdap }}</td>
-            <td class="px-6 py-4">
-              <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', {
-                'bg-red-50 text-red-700': item.perfil === PERFIS.ADMINISTRADOR,
-                'bg-yellow-50 text-yellow-700': item.perfil === PERFIS.COORDENADOR,
-                'bg-green-50 text-green-700': item.perfil === PERFIS.ALUNO
-              }]">
-                {{ item.perfil }}
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', perfilBadgeClass(item.perfil)]">
+                {{ perfilLabel(item.perfil) }}
               </span>
             </td>
-            <td class="px-6 py-4">
-              <span v-if="isCampusAdmin" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gray-50 text-gray-700">
-                {{ item.campusNome || 'N/A' }}
-              </span>
-              <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium text-gray-400">-</span>
+            <td class="px-6 py-4 text-gray-600">
+              {{ item.campusNome || '-' }}
             </td>
-            <td class="px-6 py-4">
-              <span :class="['inline-flex items-center px-2.5 py-1 rounded-font-medium text-sm text-gray-500']">
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', item.ativo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700']">
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
               </span>
             </td>
@@ -232,7 +266,7 @@ onMounted(loadItems)
           type="email"
           data-testid="input-email"
           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c] mb-3"
-          placeholder="email@iftrs.edu.br"
+          placeholder="email@ifrs.edu.br"
         />
 
         <label class="block text-sm font-medium text-gray-700 mb-1">Login LDAP *</label>
@@ -251,9 +285,22 @@ onMounted(loadItems)
           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c] mb-3"
         >
           <option value="ADMINISTRADOR">Administrador</option>
+          <option value="ADMIN_CAMPUS">Administrador de Campus</option>
           <option value="COORDENADOR">Coordenador</option>
           <option value="ALUNO">Aluno</option>
         </select>
+
+        <template v-if="form.perfil === PERFIS.ADMIN_CAMPUS">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Campus *</label>
+          <select
+            v-model="form.campusId"
+            data-testid="select-campus-usuario"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c] mb-3"
+          >
+            <option :value="null" disabled>Selecione o campus</option>
+            <option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.nome }} ({{ c.sigla }})</option>
+          </select>
+        </template>
 
         <label class="flex items-center gap-2 text-sm text-gray-700 mb-6">
           <input v-model="toggleAtivo" type="checkbox" class="rounded border-gray-300" />

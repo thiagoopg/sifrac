@@ -71,7 +71,22 @@ class CloudProfileIntegrationTest {
         assertThat(meCoord.statusCode()).isEqualTo(200);
         assertThat(meCoord.body()).contains("\"perfil\":\"COORDENADOR\"");
 
-        // 4. Emite o PDF institucional do aluno 1
+        // 4. Verifica acentuacao e auditoria inicial das solicitacoes de seed (V9)
+        HttpResponse<String> solSeed = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/solicitacoes/1")).GET().build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(solSeed.statusCode()).isEqualTo(200);
+        assertThat(solSeed.body()).contains("Curso de Extensão em Desenvolvimento Web");
+
+        HttpResponse<String> auditSeed = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/solicitacoes/1/audit")).GET().build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(auditSeed.statusCode()).isEqualTo(200);
+        assertThat(auditSeed.body()).contains("CRIACAO", "AVALIACAO");
+
+        // 5. Emite o PDF institucional do aluno 1
         HttpResponse<byte[]> pdfCoord = client.send(
                 HttpRequest.newBuilder(URI.create(baseUrl() + "/api/v1/relatorios/alunos/1/pdf")).GET().build(),
                 HttpResponse.BodyHandlers.ofByteArray()

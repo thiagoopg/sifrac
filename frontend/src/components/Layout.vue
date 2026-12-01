@@ -105,9 +105,35 @@ function logout () {
 
 function perfilClass (p) {
   if (p === PERFIS.ADMINISTRADOR) return 'bg-red-100 text-red-700'
+  if (p === PERFIS.ADMIN_CAMPUS) return 'bg-blue-100 text-blue-700'
   if (p === PERFIS.COORDENADOR) return 'bg-yellow-100 text-yellow-700'
   return 'bg-green-100 text-green-700'
 }
+
+const rotulosPerfil = {
+  ADMINISTRADOR: 'Administrador',
+  ADMIN_CAMPUS: 'Admin. de Campus',
+  COORDENADOR: 'Coordenador',
+  ALUNO: 'Aluno'
+}
+
+function perfilLabel (p) {
+  return rotulosPerfil[p] || p || ''
+}
+
+const titulosPorRota = {
+  Dashboard: 'Dashboard',
+  Campus: 'Campi',
+  Cursos: 'Cursos',
+  Alunos: 'Alunos',
+  Solicitacoes: 'Solicitações',
+  Audit: 'Histórico de Auditoria',
+  TiposHora: 'Tipos de Hora Complementar',
+  Usuarios: 'Usuários',
+  AdminCampus: 'Administradores de Campus'
+}
+
+const tituloPagina = computed(() => titulosPorRota[route.name] || route.name || '')
 
 function formatarTempo (criadoEm) {
   if (!criadoEm) return ''
@@ -188,7 +214,7 @@ onMounted(() => {
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-white truncate">{{ user?.nome }}</p>
-            <p class="text-xs text-green-200">{{ user?.perfil }}</p>
+            <p class="text-xs text-green-200">{{ perfilLabel(user?.perfil) }}</p>
           </div>
         </div>
         <button 
@@ -207,7 +233,7 @@ onMounted(() => {
         <button @click="sidebarOpen = true" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
           <Menu class="w-5 h-5 text-gray-600" />
         </button>
-        <h2 class="text-lg font-semibold text-gray-800 hidden lg:block">{{ $route.name }}</h2>
+        <h2 class="text-lg font-semibold text-gray-800 hidden lg:block">{{ tituloPagina }}</h2>
         
         <div class="flex items-center gap-3">
           <!-- Botão e Dropdown de Notificações -->
@@ -283,7 +309,7 @@ onMounted(() => {
           </div>
 
           <span :class="['px-3 py-1 rounded-full text-xs font-medium', perfilClass(perfil)]">
-            {{ perfil }}
+            {{ perfilLabel(perfil) }}
           </span>
         </div>
       </header>

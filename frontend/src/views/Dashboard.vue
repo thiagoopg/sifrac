@@ -121,6 +121,24 @@ function statusClass (status) {
   return 'bg-gray-100 text-gray-700'
 }
 
+const rotulosStatus = {
+  PENDENTE: 'Pendente',
+  DEFERIDO: 'Deferido',
+  INDEFERIDO: 'Indeferido',
+  CANCELADO: 'Cancelado'
+}
+
+function statusLabel (status) {
+  return rotulosStatus[status] || status
+}
+
+const tituloTabelaDashboard = computed(() => {
+  if (perfil.value === PERFIS.ALUNO) return 'Suas Solicitações'
+  if (perfil.value === PERFIS.COORDENADOR) return 'Solicitações do Curso'
+  if (perfil.value === PERFIS.ADMIN_CAMPUS) return 'Solicitações do Campus'
+  return 'Solicitações Recentes'
+})
+
 function formatarData (data) {
   if (!data) return ''
   return new Date(data).toLocaleDateString('pt-BR')
@@ -295,7 +313,7 @@ onMounted(() => {
       <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div class="px-6 py-4 border-b border-gray-100">
           <h2 class="text-base font-semibold text-gray-900">
-            {{ perfil === PERFIS.COORDENADOR ? 'Solicitações do Curso' : 'Suas Solicitações' }}
+            {{ tituloTabelaDashboard }}
           </h2>
         </div>
         <div v-if="solicitacoesRecentes.length === 0" class="p-8 text-center text-gray-500 text-sm">
@@ -324,7 +342,7 @@ onMounted(() => {
               <td class="px-6 py-4 text-gray-500">{{ formatarData(s.dataSolicitacao) }}</td>
               <td class="px-6 py-4">
                 <span class="px-2.5 py-1 rounded-full text-xs font-medium" :class="statusClass(s.status)">
-                  {{ s.status }}
+                  {{ statusLabel(s.status) }}
                 </span>
               </td>
               <td v-if="podeEmitirPdfAluno" class="px-6 py-4 text-left whitespace-nowrap">

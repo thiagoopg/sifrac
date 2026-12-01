@@ -20,6 +20,10 @@ export class AlunosPage extends BasePage {
     return this.linhasTabela().first();
   }
 
+  botaoNovoAluno() {
+    return this.page.getByRole('button', { name: 'Novo Aluno' });
+  }
+
   buscaInput() {
     return this.page.getByTestId('input-busca-aluno');
   }

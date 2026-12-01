@@ -7,7 +7,7 @@ Funcionalidade: Gerenciamento de usuários
   Quero gerenciar os usuários do sistema
   Para controlar os acessos e perfis cadastrados
 
-  #o Administrador consegue editar todos os perfis, o coordenador de campus consegue colocar coordenadores,
+
   Regra: Apenas o Administrador pode gerenciar usuários
 
     Cenário: Administrador acessa o gerenciamento de usuários
@@ -44,6 +44,11 @@ Funcionalidade: Gerenciamento de usuários
       E existem usuários cadastrados
       Quando pesquiso por um usuário
       Então devo visualizar o usuário correspondente à pesquisa
+
+    Cenário: Administrador visualiza o campus vinculado e o perfil na edição de Administrador de Campus
+      Dado que estou autenticado como "Administrador"
+      Quando abro a edição do usuário "coordpoa" na listagem de usuários
+      Então devo visualizar o campus vinculado na linha e o perfil "ADMIN_CAMPUS" selecionado no formulário
 
 
   Regra: O Administrador pode gerenciar administradores de campus
