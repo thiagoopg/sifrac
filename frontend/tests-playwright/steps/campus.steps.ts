@@ -94,11 +94,20 @@ Then("as alterações do campus devem ser salvas", async ({ page }) => {
 // ── Exclusão ───────────────────────────────────────────────────────────────────
 
 When("excluo o campus", async ({ page }) => {
+  const nomeDescartavel = `Campus Excluir ${Date.now()}`;
+  await page.request.post('/api/v1/campuses', {
+    data: {
+      nome: nomeDescartavel,
+      sigla: siglaAleatoria(),
+      cidade: 'Cidade Teste',
+      uf: 'RS',
+    },
+  });
+  (page as any).__campusExcluido = nomeDescartavel;
+
   const campusPage = new CampusPage(page);
   await campusPage.abrirListagemCampus();
-  (page as any).__campusExcluido = await campusPage.getNomeDaPrimeiraLinha();
-
-  await campusPage.clickExcluirPrimeiraLinha();
+  await campusPage.clickDeleteCampus(nomeDescartavel);
   await campusPage.confirmarExclusao();
 });
 

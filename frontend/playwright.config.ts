@@ -7,6 +7,8 @@ const testDir = defineBddConfig({
   steps: './tests-playwright/steps/**/*.ts',
 });
 
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:5173';
+
 export default defineConfig({
   testDir,
 
@@ -27,7 +29,7 @@ export default defineConfig({
   reporter: 'html',
 
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL,
 
     navigationTimeout: 15_000,
     actionTimeout: 15_000,
@@ -42,13 +44,14 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
       },
     },
   ],
 
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:5173',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 20_000,
   },

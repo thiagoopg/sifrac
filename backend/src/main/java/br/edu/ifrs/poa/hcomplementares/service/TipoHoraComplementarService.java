@@ -92,8 +92,12 @@ public class TipoHoraComplementarService {
     }
 
     private TipoHoraResponse toResponse(TipoHoraComplementar t) {
+        Curso c = t.getCurso();
+        Long campusId = c != null && c.getCampus() != null ? c.getCampus().getId() : null;
+        String campusSigla = c != null && c.getCampus() != null ? c.getCampus().getSigla() : null;
         return new TipoHoraResponse(
                 t.getId(), t.getNome(), t.getDescricao(), t.getCargaHorariaMaxima(),
-                t.getCurso().getNome(), t.getCurso().getId(), t.getAtivo(), t.getCriadoEm());
+                c != null ? c.getNome() : null, c != null ? c.getId() : null,
+                campusId, campusSigla, t.getAtivo(), t.getCriadoEm());
     }
 }

@@ -265,7 +265,7 @@ onMounted(() => {
           >
             <div>
               <p class="text-sm font-medium text-gray-900">{{ aluno.nomeUsuario }}</p>
-              <p class="text-xs text-gray-500">Matrícula: <span class="font-mono">{{ aluno.matricula }}</span> · {{ aluno.emailUsuario }}</p>
+              <p class="text-xs text-gray-500">Matrícula: <span class="font-mono">{{ aluno.matricula }}</span> - {{ aluno.emailUsuario }}</p>
             </div>
             <div class="flex items-center gap-4">
               <div class="text-right">
@@ -299,7 +299,7 @@ onMounted(() => {
           </h2>
         </div>
         <div v-if="solicitacoesRecentes.length === 0" class="p-8 text-center text-gray-500 text-sm">
-          Nenhuma solicitação encontrada 🎉
+          Nenhuma solicitação encontrada.
         </div>
         <table v-else class="w-full text-sm">
           <thead class="bg-gray-50 border-b border-gray-100">

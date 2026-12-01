@@ -48,4 +48,8 @@ Funcionalidade: Consulta e gerenciamento de alunos
       Quando pesquiso por um aluno
       Então devo visualizar o aluno correspondente à pesquisa
 
-      #Criar feature para o admin conseguir visualizar os alunos de um campus específico
+    Cenário: Administrador filtra alunos por campus e curso em cascata
+      Dado que estou autenticado como "Administrador"
+      Quando filtro os alunos pelo campus "POA" e pelo curso "Sistemas para Internet"
+      Então o filtro de cursos de alunos deve ter listado apenas cursos do campus "POA"
+      E devo visualizar apenas alunos matriculados no curso "Sistemas para Internet" do campus "POA"

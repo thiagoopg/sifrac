@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import api from '@/services/api'
 import { Plus, Eye, Trash2, FileDown } from 'lucide-vue-next'
 import { baixarParecerPorAluno } from '@/lib/relatorios'
@@ -8,9 +8,22 @@ const itens = ref([])
 const loading = ref(true)
 const busca = ref('')
 const filtroCampus = ref('')
+const filtroCurso = ref('')
 const campi = ref([])
+const cursos = ref([])
 const gerandoPdfId = ref(null)
 const erroRelatorio = ref('')
+
+const cursosParaFiltro = computed(() => {
+  if (!filtroCampus.value) return cursos.value
+  return cursos.value.filter(c => c.campusId === Number(filtroCampus.value))
+})
+
+watch(filtroCampus, () => {
+  if (filtroCurso.value && !cursosParaFiltro.value.some(c => c.id === Number(filtroCurso.value))) {
+    filtroCurso.value = ''
+  }
+})
 
 const itensFiltrados = computed(() => {
   let resultado = itens.value
@@ -24,6 +37,9 @@ const itensFiltrados = computed(() => {
   }
   if (filtroCampus.value) {
     resultado = resultado.filter(item => item.campusId === Number(filtroCampus.value))
+  }
+  if (filtroCurso.value) {
+    resultado = resultado.filter(item => item.cursoId === Number(filtroCurso.value))
   }
   return resultado
 })
@@ -43,12 +59,14 @@ async function emitirPdf(aluno) {
 
 onMounted(async () => {
   try {
-    const [alunosRes, campusRes] = await Promise.all([
+    const [alunosRes, campusRes, cursosRes] = await Promise.all([
       api.get('/alunos'),
-      api.get('/campuses')
+      api.get('/campuses'),
+      api.get('/cursos')
     ])
-    itens.value = alunosRes.data
-    campi.value = campusRes.data
+    itens.value = alunosRes.data || []
+    campi.value = campusRes.data || []
+    cursos.value = (cursosRes.data || []).filter(c => c.ativo)
   } finally {
     loading.value = false
   }
@@ -70,13 +88,13 @@ onMounted(async () => {
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
-      <div class="p-4 border-b border-gray-100 flex gap-3">
+      <div class="p-4 border-b border-gray-100 flex flex-wrap gap-3">
         <input
           v-model="busca"
           type="text"
           data-testid="input-busca-aluno"
           placeholder="Buscar aluno..."
-          class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+          class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
         />
         <select
           v-model="filtroCampus"
@@ -85,6 +103,16 @@ onMounted(async () => {
         >
           <option value="">Todos os campi</option>
           <option v-for="campus in campi" :key="campus.id" :value="campus.id">{{ campus.sigla }}</option>
+        </select>
+        <select
+          v-model="filtroCurso"
+          data-testid="select-curso-aluno"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os cursos</option>
+          <option v-for="curso in cursosParaFiltro" :key="curso.id" :value="curso.id">
+            {{ curso.nome }}{{ curso.campusSigla ? ` (${curso.campusSigla})` : '' }}
+          </option>
         </select>
       </div>
       <div v-if="loading" class="p-8 text-center">
@@ -107,7 +135,9 @@ onMounted(async () => {
               <p class="text-xs text-gray-500">{{ item.emailUsuario }}</p>
             </td>
             <td class="px-6 py-4 font-mono text-gray-600 text-xs">{{ item.matricula }}</td>
-            <td class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
+            <td class="px-6 py-4 text-gray-600">
+              {{ item.cursoNome }}{{ item.campusSigla ? ` (${item.campusSigla})` : '' }}
+            </td>
             <td class="px-6 py-4">
               <div class="flex items-center gap-2">
                 <span class="font-medium text-gray-800">{{ item.horasDeferidas ?? 0 }}h / {{ item.cargaHorariaExigida ?? 0 }}h</span>

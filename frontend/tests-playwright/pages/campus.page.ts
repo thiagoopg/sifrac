@@ -151,8 +151,7 @@ export class CampusPage extends BasePage {
   }
 
   deleteButton(nomeCampus: string) {
-    return this.page.locator('tbody tr').filter({ hasText: nomeCampus }).first()
-      .locator('button').filter({ has: this.page.locator('[data-icon="trash-2"]') }).first();
+    return this.page.getByTestId(`delete-campus-${nomeCampus}`);
   }
 
   async clickEditCampus(nomeCampus: string) {

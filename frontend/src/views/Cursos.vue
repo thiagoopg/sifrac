@@ -27,8 +27,29 @@ const isEdit = computed(() => editingId.value !== null)
 
 // Novo: filtro por campus para admins de campus
 const { perfil, campusId } = useAuth()
+const isAdministrador = computed(() => perfil.value === PERFIS.ADMINISTRADOR)
 const isCampusAdmin = computed(() => perfil.value === PERFIS.ADMIN_CAMPUS)
 const campusFilter = computed(() => isCampusAdmin.value ? campusId.value : null)
+
+const busca = ref('')
+const filtroCampusTela = ref('')
+
+const itensFiltrados = computed(() => {
+  let resultado = itens.value
+  if (filtroCampusTela.value) {
+    resultado = resultado.filter(c => c.campusId === Number(filtroCampusTela.value))
+  }
+  const termo = busca.value.trim().toLowerCase()
+  if (termo) {
+    resultado = resultado.filter(c =>
+      c.nome?.toLowerCase().includes(termo) ||
+      c.coordenadorNome?.toLowerCase().includes(termo) ||
+      c.campusNome?.toLowerCase().includes(termo) ||
+      c.campusSigla?.toLowerCase().includes(termo)
+    )
+  }
+  return resultado
+})
 
 watch(campusFilter, (newFilter) => {
   if (newFilter !== null) {
@@ -144,6 +165,24 @@ onMounted(loadData)
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="p-4 border-b border-gray-100 flex flex-wrap gap-3">
+        <input
+          v-model="busca"
+          type="text"
+          data-testid="input-busca-curso"
+          placeholder="Buscar curso..."
+          class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        />
+        <select
+          v-if="isAdministrador"
+          v-model="filtroCampusTela"
+          data-testid="filtro-campus-cursos"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os campi</option>
+          <option v-for="c in campuses" :key="c.id" :value="c.id">{{ c.nome }} ({{ c.sigla }})</option>
+        </select>
+      </div>
       <div v-if="loading" class="p-8 text-center">
         <div class="animate-spin w-6 h-6 border-2 border-green-200 border-t-[#399c3c] rounded-full mx-auto" />
       </div>
@@ -160,7 +199,7 @@ onMounted(loadData)
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
-          <tr v-for="item in itens" :key="item.id" class="hover:bg-gray-50" :data-testid="'curso-' + item.nome">
+          <tr v-for="item in itensFiltrados" :key="item.id" class="hover:bg-gray-50" :data-testid="'curso-' + item.nome">
             <td class="px-6 py-4 font-medium text-gray-900">{{ item.nome }}</td>
             <td class="px-6 py-4 text-gray-600">{{ item.campusNome }} ({{ item.campusSigla }})</td>
             <td class="px-6 py-4 text-gray-600">{{ item.grauNome || '-' }}</td>
@@ -184,7 +223,7 @@ onMounted(loadData)
           </tr>
         </tbody>
       </table>
-      <div v-if="!loading && itens.length === 0" class="p-8 text-center text-gray-500 text-sm">
+      <div v-if="!loading && itensFiltrados.length === 0" class="p-8 text-center text-gray-500 text-sm">
         Nenhum curso encontrado.
       </div>
     </div>

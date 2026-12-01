@@ -1,4 +1,5 @@
 import { createBdd } from 'playwright-bdd';
+import { expect } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { LayoutPage } from '../pages/layout.page';
 import { DashboardPage } from '../pages/dashboard.page';
@@ -6,25 +7,38 @@ import { CampusAdminsPage } from '../pages/campus-admins.page';
 
 const { Given, When, Then } = createBdd();
 
-/**
- * Steps compartilhados — login, logout, navegação, validações genéricas.
- */
+const SENHA_PADRAO = process.env.E2E_PASSWORD || 'senha123';
 
-// ── Autenticação ───────────────────────────────────────────────────────────────
+const CREDENCIAIS: Record<string, { login: string; senha: string }> = {
+  'Administrador': {
+    login: process.env.E2E_ADMIN_LOGIN || 'admin',
+    senha: process.env.E2E_ADMIN_PASSWORD || SENHA_PADRAO,
+  },
+  'Administrador de Campus': {
+    login: process.env.E2E_CAMPUS_ADMIN_LOGIN || 'coordpoa',
+    senha: process.env.E2E_CAMPUS_ADMIN_PASSWORD || SENHA_PADRAO,
+  },
+  'Coordenador': {
+    login: process.env.E2E_COORDENADOR_LOGIN || 'coordenador',
+    senha: process.env.E2E_COORDENADOR_PASSWORD || SENHA_PADRAO,
+  },
+  'Aluno': {
+    login: process.env.E2E_ALUNO_LOGIN || 'thiagolima',
+    senha: process.env.E2E_ALUNO_PASSWORD || SENHA_PADRAO,
+  },
+};
 
 Given("que estou na página de login", async ({ page }) => {
   const loginPage = new LoginPage(page);
   await loginPage.irPara('/login');
-  await loginPage.expectOnLoginPage();
+  await loginPage.aguardarUrlLogin();
 });
 
-// Credenciais dos usuários de teste (LDAP de desenvolvimento).
-const CREDENCIAIS: Record<string, { login: string; senha: string }> = {
-  'Administrador': { login: 'admin', senha: 'senha123' },
-  'Administrador de Campus': { login: 'coordpoa', senha: 'senha12345' },
-  'Coordenador': { login: 'coordenador', senha: 'senha123' },
-  'Aluno': { login: 'thiagolima', senha: 'senha12345' },
-};
+Then("devo visualizar o título {string} e o subtítulo {string}", async ({ page }, titulo, subtitulo) => {
+  const loginPage = new LoginPage(page);
+  expect(await loginPage.obterTituloPrincipal()).toBe(titulo as string);
+  expect(await loginPage.obterSubtituloSistema()).toBe(subtitulo as string);
+});
 
 Given("que estou autenticado como {string}", async ({ page }, arg) => {
   const role = arg as string;
@@ -34,21 +48,21 @@ Given("que estou autenticado como {string}", async ({ page }, arg) => {
   await loginPage.irPara('/login');
   await loginPage.login(cred.login, cred.senha);
   await loginPage.clickEntrar();
-  await loginPage.expectRedirectToDashboard();
+  await loginPage.aguardarRedirecionamentoDashboard();
 });
 
 Given("que estou autenticado no sistema", async ({ page }) => {
   const loginPage = new LoginPage(page);
+  const cred = CREDENCIAIS['Administrador'];
   await loginPage.irPara('/login');
-  await loginPage.login('admin', 'senha123');
+  await loginPage.login(cred.login, cred.senha);
   await loginPage.clickEntrar();
-  await loginPage.expectRedirectToDashboard();
+  await loginPage.aguardarRedirecionamentoDashboard();
 });
 
 Given("que informo o usuário {string}", async ({ page }, arg) => {
-  const username = arg as string;
   const loginPage = new LoginPage(page);
-  await loginPage.fillLogin(username);
+  await loginPage.fillLogin(arg as string);
 });
 
 Given("que informo a senha válida do {string}", async ({ page }, arg) => {
@@ -63,7 +77,6 @@ Given("que informo credenciais inválidas", async ({ page }) => {
   await loginPage.clickEntrar();
 });
 
-// Variantes sem o "que" (usadas em autenticacao.feature).
 Given("informo o usuário {string}", async ({ page }, arg) => {
   const loginPage = new LoginPage(page);
   await loginPage.fillLogin(arg as string);
@@ -92,11 +105,8 @@ Given("encerro a sessão", async ({ page }) => {
 });
 
 Given("não devo mais estar autenticado", async ({ page }) => {
-  const loginPage = new LoginPage(page);
-  await loginPage.expectAindaNaPaginaDeLogin();
+  await expect(page).toHaveURL(/\/login/);
 });
-
-// ── Navegação ──────────────────────────────────────────────────────────────────
 
 When("seleciono a opção {string}", async ({ page }, arg) => {
   const label = arg as string;
@@ -129,11 +139,7 @@ When("seleciono a opção {string}", async ({ page }, arg) => {
   }
 });
 
-// ── Navegação pelo texto "acesso ..." ─────────────────────────────────────────
-
-When("acesso o sistema", async () => {
-  // Já autenticado e no Dashboard (redirect pós-login)
-});
+When("acesso o sistema", async () => {});
 
 When("acesso o Dashboard", async ({ page }) => {
   const layoutPage = new LayoutPage(page);
@@ -145,11 +151,6 @@ When("acesso as Solicitações", async ({ page }) => {
   await layoutPage.clickSolicitacoes();
 });
 
-/**
- * "acesso a administração de X":
- * - "campus" (minúsculo) = página de vínculo de administradores (/admin-campus);
- * - demais valores = item correspondente do menu lateral.
- */
 When("acesso a administração de {string}", async ({ page }, arg) => {
   const destino = arg as string;
 
@@ -213,48 +214,42 @@ When("acesso o gerenciamento de {string}", async ({ page }, arg) => {
   }
 });
 
-// ── Assertions genéricas ───────────────────────────────────────────────────────
-
 Then("devo ser autenticado com sucesso", async ({ page }) => {
-  const loginPage = new LoginPage(page);
-  await loginPage.expectAutenticado();
+  await expect(page).not.toHaveURL(/\/login/);
 });
 
 Then("devo ser direcionado para o Dashboard", async ({ page }) => {
   const loginPage = new LoginPage(page);
-  await loginPage.expectRedirectToDashboard();
+  await loginPage.aguardarRedirecionamentoDashboard();
+  await expect(page).toHaveURL(/\/dashboard/);
 });
 
 Then("devo permanecer na página de login", async ({ page }) => {
   const loginPage = new LoginPage(page);
-  await loginPage.expectOnLoginPage();
+  await loginPage.aguardarUrlLogin();
+  await expect(page).toHaveURL(/\/login/);
 });
 
 Then("não devo ser autenticado", async ({ page }) => {
-  const loginPage = new LoginPage(page);
-  await loginPage.expectAindaNaPaginaDeLogin();
+  await expect(page).toHaveURL(/\/login/);
 });
 
 Then("devo visualizar uma mensagem informando que as credenciais são inválidas", async ({ page }) => {
   const loginPage = new LoginPage(page);
-  await loginPage.expectMensagemCredenciaisInvalidas();
+  await expect(loginPage.mensagemErro()).toBeVisible();
 });
 
 Then("devo visualizar a opção {string} no menu", async ({ page }, arg) => {
   const label = arg as string;
   const layoutPage = new LayoutPage(page);
-  const visible = await layoutPage.isSidebarItemVisible(label);
-  if (!visible) throw new Error(`Opção de menu não visível: ${label}`);
+  expect(await layoutPage.isSidebarItemVisible(label)).toBe(true);
 });
 
 Then("não devo visualizar a opção {string} no menu", async ({ page }, arg) => {
   const label = arg as string;
   const layoutPage = new LayoutPage(page);
-  const hidden = await layoutPage.isSidebarItemHidden(label);
-  if (!hidden) throw new Error(`Opção de menu visível sem permissão: ${label}`);
+  expect(await layoutPage.isSidebarItemHidden(label)).toBe(true);
 });
-
-// ── Navegação pelo menu ────────────────────────────────────────────────────────
 
 Given("estou em uma funcionalidade diferente do Dashboard", async ({ page }) => {
   const layoutPage = new LayoutPage(page);
@@ -262,8 +257,7 @@ Given("estou em uma funcionalidade diferente do Dashboard", async ({ page }) => 
 });
 
 Then("devo ser direcionado para as Solicitações", async ({ page }) => {
-  const layoutPage = new LayoutPage(page);
-  await layoutPage.expectUrl(/\/solicitacoes/);
+  await expect(page).toHaveURL(/\/solicitacoes/);
 });
 
 When("seleciono a opção de encerramento da sessão", async ({ page }) => {
@@ -273,17 +267,14 @@ When("seleciono a opção de encerramento da sessão", async ({ page }) => {
 
 Then("devo ser direcionado para a página de login", async ({ page }) => {
   const loginPage = new LoginPage(page);
-  await loginPage.expectOnLoginPage();
+  await loginPage.aguardarUrlLogin();
+  await expect(page).toHaveURL(/\/login/);
 });
-
-// ── Validação genérica de cadastro ─────────────────────────────────────────────
 
 Then("o cadastro não deve ser realizado", async ({ page }) => {
   const layoutPage = new LayoutPage(page);
-  await layoutPage.expectErrorBannerVisible();
+  await expect(layoutPage.errorBanner()).toBeVisible();
 });
-
-// ── Sessão encerrada / página protegida ────────────────────────────────────────
 
 When("tento acessar uma página protegida", async ({ page }) => {
   const dashboardPage = new DashboardPage(page);

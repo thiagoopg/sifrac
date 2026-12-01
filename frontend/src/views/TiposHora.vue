@@ -1,16 +1,52 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import api from '@/services/api'
 import { Plus, Pencil, Trash2 } from 'lucide-vue-next'
 import { useAuth, PERFIS } from '@/lib/auth'
 
 const { cursoId, perfil, campusId } = useAuth()
+const isAdministrador = computed(() => perfil.value === PERFIS.ADMINISTRADOR)
 const isCampusAdmin = computed(() => perfil.value === PERFIS.ADMIN_CAMPUS)
 const isAluno = computed(() => perfil.value === PERFIS.ALUNO)
 
 const itens = ref([])
 const loading = ref(true)
 const cursos = ref([])
+const campi = ref([])
+
+const busca = ref('')
+const filtroCampus = ref('')
+const filtroCurso = ref('')
+
+const cursosParaFiltro = computed(() => {
+  if (!filtroCampus.value) return cursos.value
+  return cursos.value.filter(c => c.campusId === Number(filtroCampus.value))
+})
+
+watch(filtroCampus, () => {
+  if (filtroCurso.value && !cursosParaFiltro.value.some(c => c.id === Number(filtroCurso.value))) {
+    filtroCurso.value = ''
+  }
+})
+
+const itensFiltrados = computed(() => {
+  let resultado = itens.value
+  if (filtroCampus.value) {
+    resultado = resultado.filter(t => t.campusId === Number(filtroCampus.value))
+  }
+  if (filtroCurso.value) {
+    resultado = resultado.filter(t => t.cursoId === Number(filtroCurso.value))
+  }
+  const termo = busca.value.trim().toLowerCase()
+  if (termo) {
+    resultado = resultado.filter(t =>
+      t.nome?.toLowerCase().includes(termo) ||
+      t.descricao?.toLowerCase().includes(termo) ||
+      t.cursoNome?.toLowerCase().includes(termo)
+    )
+  }
+  return resultado
+})
 
 // Modal create/edit
 const modalOpen = ref(false)
@@ -39,12 +75,20 @@ async function loadData() {
     }
 
     const cursosParams = isCampusAdmin.value && campusId.value ? { campusId: campusId.value } : {}
-    const [tipoRes, cursoRes] = await Promise.all([
+    const requisicoes = [
       api.get('/tipos-hora', { params: tiposParams }),
       api.get('/cursos', { params: cursosParams })
-    ])
-    itens.value = tipoRes.data
-    cursos.value = cursoRes.data.filter(c => c.ativo)
+    ]
+    if (isAdministrador.value) {
+      requisicoes.push(api.get('/campuses'))
+    }
+
+    const [tipoRes, cursoRes, campusRes] = await Promise.all(requisicoes)
+    itens.value = tipoRes.data || []
+    cursos.value = (cursoRes.data || []).filter(c => c.ativo)
+    if (campusRes) {
+      campi.value = campusRes.data || []
+    }
   } finally {
     loading.value = false
   }
@@ -52,7 +96,8 @@ async function loadData() {
 
 function openNew() {
   editingId.value = null
-  form.value = { nome: '', descricao: '', cargaHorariaMaxima: null, cursoId: cursoId.value || null, ativo: true }
+  const cursoPadrao = cursoId.value || (filtroCurso.value ? Number(filtroCurso.value) : null)
+  form.value = { nome: '', descricao: '', cargaHorariaMaxima: null, cursoId: cursoPadrao, ativo: true }
   formError.value = ''
   modalOpen.value = true
 }
@@ -132,6 +177,38 @@ onMounted(loadData)
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div class="p-4 border-b border-gray-100 flex flex-wrap gap-3">
+        <input
+          v-model="busca"
+          type="text"
+          data-testid="input-busca-tipo"
+          placeholder="Buscar tipo de hora..."
+          class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        />
+        <select
+          v-if="isAdministrador"
+          v-model="filtroCampus"
+          data-testid="filtro-campus-tipos"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os campi</option>
+          <option v-for="campus in campi" :key="campus.id" :value="campus.id">
+            {{ campus.nome }} ({{ campus.sigla }})
+          </option>
+        </select>
+        <select
+          v-if="isAdministrador || isCampusAdmin"
+          v-model="filtroCurso"
+          data-testid="filtro-curso-tipos"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os cursos</option>
+          <option v-for="curso in cursosParaFiltro" :key="curso.id" :value="curso.id">
+            {{ curso.nome }}{{ isAdministrador && curso.campusSigla ? ` (${curso.campusSigla})` : '' }}
+          </option>
+        </select>
+      </div>
+
       <div v-if="loading" class="p-8 text-center">
         <div class="animate-spin w-6 h-6 border-2 border-green-200 border-t-[#399c3c] rounded-full mx-auto" />
       </div>
@@ -147,14 +224,15 @@ onMounted(loadData)
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-50">
-          <tr v-for="(item, idx) in itens" :key="item.id" class="hover:bg-gray-50" :data-testid="'tipo-' + item.nome">
+          <tr v-for="(item, idx) in itensFiltrados" :key="item.id" class="hover:bg-gray-50" :data-testid="'tipo-' + item.nome">
             <td class="px-6 py-4 font-medium text-gray-900">{{ item.nome }}</td>
             <td class="px-6 py-4 text-gray-600 max-w-md">
-              <div v-if="item.descricao" class="relative group cursor-help">
+              <div v-if="item.descricao" class="relative group cursor-help" data-testid="celula-descricao-tipo">
                 <p class="truncate text-gray-600 group-hover:text-gray-900 transition-colors">
                   {{ item.descricao }}
                 </p>
                 <div
+                  data-testid="tooltip-descricao-tipo"
                   :class="[
                     'pointer-events-none invisible opacity-0 group-hover:visible group-hover:opacity-100 transition-all duration-150 absolute left-0 z-40 w-80 sm:w-96 p-3.5 bg-gray-900 text-white text-xs leading-relaxed rounded-lg shadow-xl',
                     idx < 2 ? 'top-full mt-2' : 'bottom-full mb-2'
@@ -167,7 +245,9 @@ onMounted(loadData)
               <span v-else class="text-gray-400">-</span>
             </td>
             <td class="px-6 py-4 text-gray-800 font-medium whitespace-nowrap">{{ item.cargaHorariaMaxima }}h</td>
-            <td v-if="!isAluno" class="px-6 py-4 text-gray-600">{{ item.cursoNome }}</td>
+            <td v-if="!isAluno" class="px-6 py-4 text-gray-600">
+              {{ item.cursoNome }}{{ item.campusSigla ? ` (${item.campusSigla})` : '' }}
+            </td>
             <td v-if="!isAluno" class="px-6 py-4 whitespace-nowrap">
               <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium', item.ativo ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700']">
                 {{ item.ativo ? 'Ativo' : 'Inativo' }}
@@ -186,8 +266,8 @@ onMounted(loadData)
           </tr>
         </tbody>
       </table>
-      <div v-if="!loading && itens.length === 0" class="p-8 text-center text-gray-500 text-sm">
-        Nenhum tipo de hora cadastrado para este curso.
+      <div v-if="!loading && itensFiltrados.length === 0" class="p-8 text-center text-gray-500 text-sm">
+        Nenhum tipo de hora encontrado.
       </div>
     </div>
 
@@ -237,7 +317,9 @@ onMounted(loadData)
           :disabled="!!cursoId"
         >
           <option value="" disabled>Selecione o curso</option>
-          <option v-for="c in cursos" :key="c.id" :value="c.id">{{ c.nome }}</option>
+          <option v-for="c in cursos" :key="c.id" :value="c.id">
+            {{ c.nome }}{{ c.campusSigla ? ` (${c.campusSigla})` : '' }}
+          </option>
         </select>
 
         <label class="flex items-center gap-2 text-sm text-gray-700 mb-6">

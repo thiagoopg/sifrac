@@ -1,93 +1,76 @@
-import { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './base.page';
 
-/**
- * AlunosPage — listagem de alunos (somente ADMINISTRADOR).
- */
 export class AlunosPage extends BasePage {
   constructor(page: Page) {
     super(page);
   }
 
-  // ── Navegação ──────────────────────────────────────────────────────────────
-
-  /** Abre a página de alunos e espera o campo de busca estar disponível */
   async abrirPagina() {
     await this.page.goto('/alunos');
     await this.buscaInput().waitFor();
+    await this.primeiraLinhaTabela().waitFor();
   }
 
-  // ── Pesquisa ───────────────────────────────────────────────────────────────
+  linhasTabela() {
+    return this.page.locator('tbody tr');
+  }
 
-  /** Campo de busca de alunos */
+  primeiraLinhaTabela() {
+    return this.linhasTabela().first();
+  }
+
   buscaInput() {
-    return this.page.locator('[data-testid="input-busca-aluno"]');
+    return this.page.getByTestId('input-busca-aluno');
   }
 
-  /** Preenche o campo de busca com o termo informado */
+  selectFiltroCampus() {
+    return this.page.getByTestId('select-campus');
+  }
+
+  selectFiltroCurso() {
+    return this.page.getByTestId('select-curso-aluno');
+  }
+
   async pesquisar(termo: string) {
     await this.buscaInput().fill(termo);
   }
 
-  /** Nome (primeira coluna) do primeiro aluno listado */
-  async nomePrimeiroAluno() {
-    const texto = await this.page.locator('tbody tr').first().locator('td').first().innerText();
+  async nomePrimeiroAluno(): Promise<string> {
+    const texto = await this.primeiraLinhaTabela().locator('td').first().innerText();
     return texto.split('\n')[0].trim();
   }
 
-  // ── Ações ──────────────────────────────────────────────────────────────────
-
-  novoAlunoButton() {
-    return this.page.getByRole('button', { name: 'Novo Aluno' });
-  }
-
-  async clickNovoAluno() {
-    await this.novoAlunoButton().click();
-  }
-
-  // ── Assertions de tabela ───────────────────────────────────────────────────
-
-  async contarLinhasTabela() {
-    return this.page.locator('tbody tr').count();
-  }
-
-  async expectRowExists(nome: string) {
-    await this.page.locator('tbody tr').filter({ hasText: nome }).first().waitFor({ state: 'visible' });
-  }
-
-  async expectRowNotExists(nome: string) {
-    await this.page.locator('tbody tr').filter({ hasText: nome }).first().waitFor({ state: 'hidden', timeout: 5000 });
-  }
-
-  /** Verifica se a coluna com matrícula existe (teste de renderização) */
-  async expectMatriculaColumnVisible() {
-    await this.page.locator('th').filter({ hasText: 'Matrícula' }).waitFor({ state: 'visible' });
-  }
-
-  // ── Assertions de listagem ─────────────────────────────────────────────────
-
-  /** Verifica que existe ao menos um aluno cadastrado na listagem */
-  async expectAlunosCadastrados() {
-    await this.expectPrimeiraLinhaVisivel();
-  }
-
-  /** Verifica que os dados do aluno estão visíveis na listagem */
-  async expectInformacoesAluno() {
-    await this.expectPrimeiraLinhaVisivel();
-  }
-
-  /** Verifica que todas as linhas listadas contêm o termo pesquisado */
-  async expectLinhasContem(termo: string) {
-    const linhas = this.page.locator('tbody tr');
-    await expect(linhas.first()).toBeVisible();
-    const total = await linhas.count();
-    for (let i = 0; i < total; i++) {
-      await expect(linhas.nth(i)).toContainText(termo);
+  private async selecionarPorTrecho(select: Locator, trecho: string) {
+    await select.waitFor({ state: 'visible' });
+    const opcoes = await select.locator('option').all();
+    for (const op of opcoes) {
+      const texto = ((await op.textContent()) ?? '').trim();
+      if (texto.includes(trecho)) {
+        const valor = await op.getAttribute('value');
+        await select.selectOption(valor ?? { label: texto });
+        return;
+      }
     }
+    throw new Error(`Opção contendo "${trecho}" não encontrada no filtro.`);
   }
 
-  private async expectPrimeiraLinhaVisivel() {
-    await expect(this.page.locator('tbody tr').first()).toBeVisible();
+  async filtrarPorCampus(siglaCampus: string) {
+    await this.selecionarPorTrecho(this.selectFiltroCampus(), siglaCampus);
+  }
+
+  async filtrarPorCurso(trechoCurso: string) {
+    await this.selecionarPorTrecho(this.selectFiltroCurso(), trechoCurso);
+  }
+
+  async obterOpcoesFiltroCurso(): Promise<string[]> {
+    const textos = await this.selectFiltroCurso().locator('option').allTextContents();
+    return textos.map((t) => t.trim()).filter((t) => t && t !== 'Todos os cursos');
+  }
+
+  async obterTextosLinhasVisiveis(): Promise<string[]> {
+    if ((await this.linhasTabela().count()) === 0) return [];
+    const textos = await this.linhasTabela().allInnerTexts();
+    return textos.map((t) => t.trim());
   }
 }

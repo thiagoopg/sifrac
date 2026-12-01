@@ -33,6 +33,11 @@ Funcionalidade: Gerenciamento de Cursos
       Quando excluo o curso
       Então o curso não deve mais ser exibido na listagem
 
+    Cenário: Administrador filtra cursos por campus e termo de busca
+      Dado que estou autenticado como "Administrador"
+      Quando filtro os cursos pelo campus "CAX" e busco por "Redes"
+      Então devo visualizar apenas cursos do campus "CAX" contendo "Redes"
+
 
   Regra: O Administrador de Campus pode gerenciar cursos do seu campus
 
@@ -57,20 +62,6 @@ Funcionalidade: Gerenciamento de Cursos
       E existe um curso vinculado ao meu campus
       Quando excluo o curso
       Então o curso não deve mais ser exibido na listagem
-
-#    Cenário: Administrador de Campus não pode editar curso de outro campus
-#      Dado que estou autenticado como Administrador de Campus
-#      E existe um curso vinculado a outro campus
-#      Quando tento editar esse curso
-#      Então a operação deve ser impedida
-#
-#    Cenário: Administrador de Campus não pode excluir curso de outro campus
-#      Dado que estou autenticado como Administrador de Campus
-#      E existe um curso vinculado a outro campus
-#      Quando tento excluir esse curso
-#      Então a operação deve ser impedida
-
-  #O admin não deve VISUALIZAR outros cursos de outros campus
 
 
   Regra: O Coordenador pode consultar cursos

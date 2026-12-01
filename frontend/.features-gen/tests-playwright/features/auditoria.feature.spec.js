@@ -1,4 +1,4 @@
-// Generated from: tests-playwright/features/auditoria.feature
+// Generated from: tests-playwright\features\auditoria.feature
 import { test } from "playwright-bdd";
 
 test.describe('Auditoria de solicitações', () => {
@@ -81,7 +81,7 @@ test.describe('Auditoria de solicitações', () => {
 
 test.use({
   $test: [({}, use) => use(test), { scope: 'test', box: true }],
-  $uri: [({}, use) => use('tests-playwright/features/auditoria.feature'), { scope: 'test', box: true }],
+  $uri: [({}, use) => use('tests-playwright\\features\\auditoria.feature'), { scope: 'test', box: true }],
   $bddFileData: [({}, use) => use(bddFileData), { scope: "test", box: true }],
 });
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '@/services/api'
 import { Plus, CheckCircle, XCircle, FileDown } from 'lucide-vue-next'
@@ -7,7 +7,11 @@ import { useAuth, PERFIS } from '@/lib/auth'
 import { baixarMeuParecer, baixarParecerPorAluno } from '@/lib/relatorios'
 
 const route = useRoute()
-const { user: usuario, isLoggedIn } = useAuth()
+const { user: usuario, campusId } = useAuth()
+
+const isAdministrador = computed(() => usuario.value?.perfil === PERFIS.ADMINISTRADOR)
+const isCampusAdmin = computed(() => usuario.value?.perfil === PERFIS.ADMIN_CAMPUS)
+const isAluno = computed(() => usuario.value?.perfil === PERFIS.ALUNO)
 
 const podeAvaliar = computed(() => {
   const p = usuario.value?.perfil
@@ -31,12 +35,46 @@ const statusConfig = {
 }
 
 const todosItems = ref([])
+const campi = ref([])
+const cursos = ref([])
 const loading = ref(true)
 const filtroStatus = ref('')
+const filtroCampus = ref('')
+const filtroCurso = ref('')
+const busca = ref('')
+
+const cursosParaFiltro = computed(() => {
+  if (!filtroCampus.value) return cursos.value
+  return cursos.value.filter(c => c.campusId === Number(filtroCampus.value))
+})
+
+watch(filtroCampus, () => {
+  if (filtroCurso.value && !cursosParaFiltro.value.some(c => c.id === Number(filtroCurso.value))) {
+    filtroCurso.value = ''
+  }
+})
 
 const itens = computed(() => {
-  if (!filtroStatus.value) return todosItems.value
-  return todosItems.value.filter(s => s.status === filtroStatus.value)
+  let resultado = todosItems.value
+  if (filtroStatus.value) {
+    resultado = resultado.filter(s => s.status === filtroStatus.value)
+  }
+  if (filtroCampus.value) {
+    resultado = resultado.filter(s => s.campusId === Number(filtroCampus.value))
+  }
+  if (filtroCurso.value) {
+    resultado = resultado.filter(s => s.cursoId === Number(filtroCurso.value))
+  }
+  const termo = busca.value.trim().toLowerCase()
+  if (termo) {
+    resultado = resultado.filter(s =>
+      s.nomeAluno?.toLowerCase().includes(termo) ||
+      s.matriculaAluno?.toLowerCase().includes(termo) ||
+      s.titulo?.toLowerCase().includes(termo) ||
+      s.tipoHoraNome?.toLowerCase().includes(termo)
+    )
+  }
+  return resultado
 })
 
 const avaliandoItem = ref(null)
@@ -70,8 +108,20 @@ function getMimeType(url) {
 async function carregar() {
   loading.value = true
   try {
-    const res = await api.get('/solicitacoes/meu', { params: { userId: usuario.value?.id } })
-    todosItems.value = res.data
+    const requisicoes = [
+      api.get('/solicitacoes/meu', { params: { userId: usuario.value?.id } })
+    ]
+    if (isAdministrador.value) {
+      requisicoes.push(api.get('/cursos'), api.get('/campuses'))
+    } else if (isCampusAdmin.value && campusId.value) {
+      requisicoes.push(api.get('/cursos', { params: { campusId: campusId.value } }))
+    }
+
+    const [res, cursoRes, campusRes] = await Promise.all(requisicoes)
+    todosItems.value = res.data || []
+    if (cursoRes) cursos.value = (cursoRes.data || []).filter(c => c.ativo)
+    if (campusRes) campi.value = campusRes.data || []
+
     if (route.query.avaliar && podeAvaliar.value) {
       const alvo = todosItems.value.find(s => String(s.id) === String(route.query.avaliar) && s.status === 'PENDENTE')
       if (alvo) openAvaliacao(alvo)
@@ -266,6 +316,38 @@ onMounted(carregar)
     </div>
 
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+      <div v-if="!isAluno" class="p-4 border-b border-gray-100 flex flex-wrap gap-3">
+        <input
+          v-model="busca"
+          type="text"
+          data-testid="input-busca-solicitacao"
+          placeholder="Buscar por aluno, matrícula ou atividade..."
+          class="flex-1 min-w-[220px] px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        />
+        <select
+          v-if="isAdministrador"
+          v-model="filtroCampus"
+          data-testid="filtro-campus-solicitacoes"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os campi</option>
+          <option v-for="campus in campi" :key="campus.id" :value="campus.id">
+            {{ campus.nome }} ({{ campus.sigla }})
+          </option>
+        </select>
+        <select
+          v-if="isAdministrador || isCampusAdmin"
+          v-model="filtroCurso"
+          data-testid="filtro-curso-solicitacoes"
+          class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#399c3c]"
+        >
+          <option value="">Todos os cursos</option>
+          <option v-for="curso in cursosParaFiltro" :key="curso.id" :value="curso.id">
+            {{ curso.nome }}{{ isAdministrador && curso.campusSigla ? ` (${curso.campusSigla})` : '' }}
+          </option>
+        </select>
+      </div>
+
       <div v-if="loading" class="p-8 text-center">
         <div class="animate-spin w-6 h-6 border-2 border-green-200 border-t-[#399c3c] rounded-full mx-auto" />
       </div>
@@ -286,7 +368,9 @@ onMounted(carregar)
           <tr v-for="item in itens" :key="item.id" class="hover:bg-gray-50">
             <td class="px-5 py-3.5 min-w-[190px]">
               <p class="font-medium text-gray-900 leading-snug">{{ item.nomeAluno }}</p>
-              <p class="text-xs text-gray-500 mt-0.5 leading-snug">{{ item.cursoNome }}</p>
+              <p class="text-xs text-gray-500 mt-0.5 leading-snug">
+                {{ item.cursoNome }}{{ item.campusSigla ? ` (${item.campusSigla})` : '' }}
+              </p>
             </td>
             <td class="px-5 py-3.5 min-w-[210px]">
               <p class="font-medium text-gray-800 leading-snug">{{ item.titulo || '-' }}</p>
@@ -473,6 +557,7 @@ onMounted(carregar)
 
         <div
           v-if="tipoSelecionadoDescricao"
+          data-testid="descricao-tipo-selecionado"
           class="mb-3 p-2.5 bg-green-50/70 border border-green-200 rounded-lg text-xs text-gray-700 leading-relaxed"
         >
           {{ tipoSelecionadoDescricao }}

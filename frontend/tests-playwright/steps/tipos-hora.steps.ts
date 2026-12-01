@@ -1,14 +1,10 @@
 import { createBdd } from 'playwright-bdd';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { TiposHoraPage } from '../pages/tipos-hora.page';
 
 const { Given, When, Then } = createBdd();
 
-/**
- * Steps para a feature: Tipos de Hora
- */
-
-/** Fluxo de cadastro de um novo tipo de hora (usado em "cadastro um novo tipo de hora" e "cadastro um tipo de hora para o meu campus"). */
 async function cadastrarTipoHora(page: Page, tiposHoraPage: TiposHoraPage, nome: string): Promise<void> {
   (page as any).__tipoNome = nome;
 
@@ -18,29 +14,19 @@ async function cadastrarTipoHora(page: Page, tiposHoraPage: TiposHoraPage, nome:
   await tiposHoraPage.clickModalSalvar();
 }
 
-// ── Pré-condições ──────────────────────────────────────────────────────────────
+Given("existe um tipo de hora cadastrado", async () => {});
 
-Given("existe um tipo de hora cadastrado", async () => {
-  // pré-condição coberta pelos dados de seed
-});
-
-Given("existe um tipo de hora vinculado ao meu campus", async () => {
-  // pré-condição coberta pelos dados de seed
-});
-
-// ── Listagem ───────────────────────────────────────────────────────────────────
+Given("existe um tipo de hora vinculado ao meu campus", async () => {});
 
 Then("devo visualizar os tipos de hora cadastrados", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectPrimeiraLinhaVisivel();
+  await expect(tiposHoraPage.primeiraLinhaTabela()).toBeVisible();
 });
 
 Then("devo visualizar os tipos de hora do meu campus", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectPrimeiraLinhaVisivel();
+  await expect(tiposHoraPage.primeiraLinhaTabela()).toBeVisible();
 });
-
-// ── Cadastro ───────────────────────────────────────────────────────────────────
 
 When("cadastro um novo tipo de hora", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
@@ -54,15 +40,13 @@ When("cadastro um tipo de hora para o meu campus", async ({ page }) => {
 
 Then("o tipo de hora deve ser cadastrado com sucesso", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectModalTipoHoraFechado();
+  await expect(tiposHoraPage.tituloModalCadastroEdicao()).toBeHidden();
 });
 
 Then("devo visualizar o tipo de hora cadastrado", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectLinhaVisivel((page as any).__tipoNome);
+  await expect(tiposHoraPage.linhaPorTexto((page as any).__tipoNome)).toBeVisible();
 });
-
-// ── Edição ─────────────────────────────────────────────────────────────────────
 
 When("edito o tipo de hora", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
@@ -78,11 +62,9 @@ When("edito o tipo de hora", async ({ page }) => {
 
 Then("as alterações do tipo de hora devem ser salvas", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectModalTipoHoraFechado();
-  await tiposHoraPage.expectLinhaVisivel((page as any).__tipoEditado);
+  await expect(tiposHoraPage.tituloModalCadastroEdicao()).toBeHidden();
+  await expect(tiposHoraPage.linhaPorTexto((page as any).__tipoEditado)).toBeVisible();
 });
-
-// ── Exclusão ───────────────────────────────────────────────────────────────────
 
 When("excluo o tipo de hora", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
@@ -95,14 +77,80 @@ When("excluo o tipo de hora", async ({ page }) => {
 
 Then("o tipo de hora não deve mais ser exibido na listagem", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
-  await tiposHoraPage.expectLinhaAusente((page as any).__tipoExcluido);
+  await expect(tiposHoraPage.linhaPorTexto((page as any).__tipoExcluido)).toHaveCount(0);
 });
-
-// ── Validações ─────────────────────────────────────────────────────────────────
 
 When("tento cadastrar um tipo de hora sem informar os dados obrigatórios", async ({ page }) => {
   const tiposHoraPage = new TiposHoraPage(page);
   await tiposHoraPage.abrirPaginaTiposHora();
   await tiposHoraPage.clickBotaoNovoTipo();
   await tiposHoraPage.clickModalSalvar();
+});
+
+When("consulto os tipos de hora disponíveis para meu curso", async ({ page }) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await tiposHoraPage.abrirPaginaConsulta();
+});
+
+Then("devo visualizar os tipos de hora em modo somente leitura", async ({ page }) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await expect(tiposHoraPage.primeiraLinhaTabela()).toBeVisible();
+  await expect(tiposHoraPage.botaoNovoTipo()).toHaveCount(0);
+  await expect(tiposHoraPage.botoesEditar()).toHaveCount(0);
+  await expect(tiposHoraPage.botoesExcluir()).toHaveCount(0);
+});
+
+When("passo o cursor sobre a descrição de um tipo de hora", async ({ page }) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await tiposHoraPage.abrirPaginaConsulta();
+  await tiposHoraPage.passarMousePrimeiraDescricao();
+});
+
+Then("devo visualizar o balão com a descrição completa do tipo de hora", async ({ page }) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await expect(tiposHoraPage.primeiroTooltipDescricao()).toBeVisible();
+  const textoTooltip = await tiposHoraPage.obterTextoPrimeiroTooltip();
+  expect(textoTooltip.length).toBeGreaterThan(20);
+});
+
+When("filtro os tipos de hora pelo campus {string}", async ({ page }, siglaCampus) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await tiposHoraPage.abrirPaginaTiposHora();
+  await tiposHoraPage.filtrarPorCampus(siglaCampus as string);
+  (page as any).__siglaCampusTipos = siglaCampus as string;
+});
+
+Then("o filtro de cursos de tipos de hora deve listar apenas cursos do campus {string}", async ({ page }, siglaCampus) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  const opcoes = await tiposHoraPage.obterOpcoesFiltroCurso();
+  expect(opcoes.length).toBeGreaterThan(0);
+  for (const op of opcoes) {
+    expect(op).toContain(`(${siglaCampus as string})`);
+  }
+});
+
+Then("devo visualizar apenas tipos de hora vinculados ao campus {string}", async ({ page }, siglaCampus) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  const linhas = await tiposHoraPage.obterTextosLinhasVisiveis();
+  expect(linhas.length).toBeGreaterThan(0);
+  for (const linha of linhas) {
+    expect(linha).toContain(`(${siglaCampus as string})`);
+  }
+});
+
+When("filtro os tipos de hora pelo curso {string} e busco por {string}", async ({ page }, curso, termo) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  await tiposHoraPage.abrirPaginaTiposHora();
+  await tiposHoraPage.filtrarPorCurso(curso as string);
+  await tiposHoraPage.pesquisarTipo(termo as string);
+});
+
+Then("devo visualizar apenas tipos de hora do curso {string} contendo {string}", async ({ page }, curso, termo) => {
+  const tiposHoraPage = new TiposHoraPage(page);
+  const linhas = await tiposHoraPage.obterTextosLinhasVisiveis();
+  expect(linhas.length).toBeGreaterThan(0);
+  for (const linha of linhas) {
+    expect(linha).toContain(curso as string);
+    expect(linha.toLowerCase()).toContain((termo as string).toLowerCase());
+  }
 });

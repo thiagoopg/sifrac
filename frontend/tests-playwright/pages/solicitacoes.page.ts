@@ -1,144 +1,137 @@
-import { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './base.page';
 
-/**
- * SolicitacoesPage — listar, filtrar, avaliar, criar e cancelar solicitações.
- */
 export class SolicitacoesPage extends BasePage {
   constructor(page: Page) {
     super(page);
   }
 
-  // ── Navegação ──────────────────────────────────────────────────────────────
-
-  /** Abre a listagem de solicitações e espera a tabela estar carregada */
   async abrirPagina() {
     await this.page.goto('/solicitacoes');
-    await this.page.locator('table').waitFor();
+    await this.page.locator('table').waitFor({ state: 'visible' });
   }
 
-  /** Overlay (modal) identificado pelo texto informado */
   private modal(titulo: string) {
     return this.page.locator('.fixed.inset-0').filter({ hasText: titulo });
   }
 
-  // ── Filtros de status ─────────────────────────────────────────────────────
+  linhasTabela() {
+    return this.page.locator('tbody tr');
+  }
+
+  primeiraLinhaTabela() {
+    return this.linhasTabela().first();
+  }
+
+  linhaPorTexto(texto: string) {
+    return this.linhasTabela().filter({ hasText: texto }).first();
+  }
+
+  linhasAvaliadas() {
+    return this.linhasTabela().filter({ hasText: /Deferido|Indeferido/ });
+  }
+
+  mensagemListaVazia() {
+    return this.page.getByText('Nenhuma solicitação encontrada.');
+  }
 
   filterStatus(status: string) {
     return this.page.getByRole('button', { name: status, exact: true });
-  }
-
-  async clickFilterAll() {
-    await this.filterStatus('Todos').click();
   }
 
   async clickFilterPendentes() {
     await this.filterStatus('Pendentes').click();
   }
 
-  async clickFilterDeferidas() {
-    await this.filterStatus('Deferidas').click();
+  campoBusca() {
+    return this.page.getByTestId('input-busca-solicitacao');
   }
 
-  async clickFilterIndeferidas() {
-    await this.filterStatus('Indeferidas').click();
+  selectFiltroCampus() {
+    return this.page.getByTestId('filtro-campus-solicitacoes');
   }
 
-  // ── Botões de ação na tabela ───────────────────────────────────────────────
+  selectFiltroCurso() {
+    return this.page.getByTestId('filtro-curso-solicitacoes');
+  }
 
-  /** Botão "Nova Solicitação" (visível apenas para ALUNO) */
   novaSolicitacaoButton() {
     return this.page.getByRole('button', { name: 'Nova Solicitação' });
   }
 
-  /** Clica no botão "Nova Solicitação" */
   async clickNovaSolicitacao() {
     await this.novaSolicitacaoButton().click();
   }
 
-  /** Botão de avaliar (CheckCircle) em uma linha específica */
-  avaliacaoButton(rowName: string) {
-    // Encontra a linha pelo nome do aluno e clica no botão de avaliação dentro dela
-    const row = this.page.locator('tbody tr').filter({ hasText: rowName }).first();
-    return row.locator('button').filter({ has: this.page.locator('[data-icon="check-circle"]') }).first();
+  botoesDeferir() {
+    return this.page.locator('button[title="Deferir"]');
   }
 
-  /** Botão de cancelar (Trash2) em uma linha específica */
-  cancelarButton(rowName: string) {
-    const row = this.page.locator('tbody tr').filter({ hasText: rowName }).first();
-    return row.locator('button').filter({ has: this.page.locator('[data-icon="trash-2"]') }).first();
+  botoesIndeferir() {
+    return this.page.locator('button[title="Indeferir"]');
   }
 
-  /** Link "Ver histórico" em uma linha específica */
-  verHistoricoLink(rowName: string) {
-    const row = this.page.locator('tbody tr').filter({ hasText: rowName }).first();
-    return row.getByTestId('ver-historico');
+  primeiroBotaoDeferir() {
+    return this.botoesDeferir().first();
   }
 
-  // ── Histórico (auditoria) ───────────────────────────────────────────────────
-
-  /**
-   * Abre o histórico de auditoria de uma solicitação.
-   * Sem `status`, prioriza uma solicitação já avaliada (Deferido/Indeferido)
-   * e, não havendo nenhuma, usa a primeira da listagem.
-   */
   async abrirHistorico(status?: string) {
     await this.abrirPagina();
 
-    const linhas = this.page.locator('tbody tr');
+    const linhas = this.linhasTabela();
+    const tituloRecemCriado = (this.page as any).__solicitacaoTitulo as string | undefined;
     let alvo;
-    if (status) {
-      alvo = linhas.filter({ hasText: status }).first();
+    if (tituloRecemCriado) {
+      alvo = linhas.filter({ hasText: tituloRecemCriado }).first();
+    } else if (status) {
+      const comAuditoria = linhas
+        .filter({ hasText: status })
+        .filter({ hasNotText: 'Curso de Extensao em Desenvolvimento Web' });
+      alvo = (await comAuditoria.count()) > 0 ? comAuditoria.first() : linhas.filter({ hasText: status }).first();
     } else {
-      const avaliadas = linhas.filter({ hasText: /Deferido|Indeferido/ });
-      alvo = (await avaliadas.count()) > 0 ? avaliadas.first() : linhas.first();
+      const avaliadasComAuditoria = this.linhasAvaliadas().filter({
+        hasNotText: 'Curso de Extensao em Desenvolvimento Web',
+      });
+      if ((await avaliadasComAuditoria.count()) > 0) {
+        alvo = avaliadasComAuditoria.first();
+      } else {
+        const avaliadas = this.linhasAvaliadas();
+        alvo = (await avaliadas.count()) > 0 ? avaliadas.first() : linhas.first();
+      }
     }
 
     await alvo.getByTestId('ver-historico').click();
     await this.page.waitForURL(/\/audit/);
   }
 
-  /** Abre o histórico de auditoria da primeira solicitação da listagem */
   async abrirHistoricoDaPrimeiraSolicitacao() {
     await this.abrirPagina();
-    await this.page.locator('tbody tr').first().getByTestId('ver-historico').click();
+    await this.primeiraLinhaTabela().getByTestId('ver-historico').click();
     await this.page.waitForURL(/\/audit/);
   }
 
-  // ── Modal Avaliação ────────────────────────────────────────────────────────
-
-  async expectAvaliacaoModalOpen() {
-    await this.modal('Avaliar Solicitação').waitFor({ state: 'visible' });
+  modalAvaliacao() {
+    return this.modal('Avaliar Solicitação');
   }
 
-  /** Verifica se o modal de avaliação foi fechado */
-  async expectAvaliacaoModalClosed() {
-    await expect(this.page.getByRole('heading', { name: 'Avaliar Solicitação' })).toBeHidden();
+  tituloModalAvaliacao() {
+    return this.page.getByRole('heading', { name: 'Avaliar Solicitação' });
   }
 
   avaliacaoStatusSelect() {
-    return this.modal('Avaliar Solicitação').locator('select').first();
+    return this.modalAvaliacao().locator('select').first();
   }
 
   avaliacaoHorasInput() {
-    return this.modal('Avaliar Solicitação').locator('input[type="number"]').first();
+    return this.modalAvaliacao().locator('input[type="number"]').first();
   }
 
   avaliacaoJustificativaTextarea() {
-    return this.modal('Avaliar Solicitação').locator('textarea').first();
+    return this.modalAvaliacao().locator('textarea').first();
   }
 
   avaliacaoConfirmarButton() {
-    return this.modal('Avaliar Solicitação').getByRole('button', { name: 'Confirmar' });
-  }
-
-  avaliacaoCancelarButton() {
-    return this.modal('Avaliar Solicitação').getByRole('button', { name: 'Cancelar' });
-  }
-
-  avaliacaoErrorText() {
-    return this.page.locator('.fixed.inset-0 .bg-red-50.text-red-600').first();
+    return this.modalAvaliacao().getByRole('button', { name: 'Confirmar' });
   }
 
   async preencherAvaliacao(status: 'DEFERIDO' | 'INDEFERIDO', horas?: number, justificativa?: string) {
@@ -155,66 +148,50 @@ export class SolicitacoesPage extends BasePage {
     await this.avaliacaoConfirmarButton().click();
   }
 
-  async clickAvaliacaoCancelar() {
-    await this.avaliacaoCancelarButton().click();
-  }
-
-  /**
-   * Abre o modal de avaliação da primeira solicitação pendente,
-   * clicando em "Deferir" ou "Indeferir" conforme o status informado.
-   */
   async abrirAvaliacao(status: 'DEFERIDO' | 'INDEFERIDO') {
     await this.abrirPagina();
-
-    const linha = this.page.locator('tbody tr').filter({ hasText: 'Pendente' }).first();
+    const linha = this.linhasTabela().filter({ hasText: 'Pendente' }).first();
     const botao = status === 'DEFERIDO' ? 'button[title="Deferir"]' : 'button[title="Indeferir"]';
     await linha.locator(botao).click();
-
-    await this.expectAvaliacaoModalOpen();
+    await this.modalAvaliacao().waitFor({ state: 'visible' });
   }
 
-  // ── Modal Nova Solicitação (ALUNO) ────────────────────────────────────────
-
-  async expectNovaSolicitacaoModalOpen() {
-    await this.modal('Nova Solicitação').waitFor({ state: 'visible' });
+  modalNovaSolicitacao() {
+    return this.modal('Nova Solicitação');
   }
 
-  /** Verifica se o modal de nova solicitação foi fechado */
-  async expectNovaSolicitacaoModalClosed() {
-    await expect(this.page.getByRole('heading', { name: 'Nova Solicitação' })).toBeHidden();
+  tituloModalNovaSolicitacao() {
+    return this.page.getByRole('heading', { name: 'Nova Solicitação' });
   }
 
   novaSolicitacaoTituloInput() {
-    return this.modal('Nova Solicitação').locator('input[type="text"]').first();
+    return this.modalNovaSolicitacao().locator('input[type="text"]').first();
   }
 
   novaSolicitacaoTipoSelect() {
-    return this.modal('Nova Solicitação').locator('select').first();
+    return this.modalNovaSolicitacao().locator('select').first();
+  }
+
+  descricaoTipoSelecionadoModal() {
+    return this.modalNovaSolicitacao().getByTestId('descricao-tipo-selecionado');
   }
 
   novaSolicitacaoHorasInput() {
-    return this.modal('Nova Solicitação').locator('input[type="number"]').first();
-  }
-
-  novaSolicitacaoArquivoInput() {
-    return this.modal('Nova Solicitação').locator('input[type="file"]').first();
+    return this.modalNovaSolicitacao().locator('input[type="number"]').first();
   }
 
   novaSolicitacaoSolicitarButton() {
-    return this.modal('Nova Solicitação').getByRole('button', { name: 'Solicitar' });
+    return this.modalNovaSolicitacao().getByRole('button', { name: 'Solicitar' });
   }
 
-  novaSolicitacaoCancelarButton() {
-    return this.modal('Nova Solicitação').getByRole('button', { name: 'Cancelar' });
+  mensagemErroModal() {
+    return this.page.locator('.fixed.inset-0 .bg-red-50.text-red-600').first();
   }
 
-  novaSolicitacaoErrorText() {
-    return this.page.locator('.fixed.inset-0 .bg-red-50.text-red-600').nth(1);
-  }
-
-  /** Verifica se há mensagem de erro (validação) visível dentro de um modal */
-  async expectMensagemErroVisivel() {
-    await expect(this.page.locator('.fixed.inset-0 .bg-red-50.text-red-600').first()).toBeVisible();
+  async abrirModalNovaSolicitacao() {
+    await this.abrirPagina();
+    await this.clickNovaSolicitacao();
+    await this.modalNovaSolicitacao().waitFor({ state: 'visible' });
   }
 
   async preencherNovaSolicitacao(titulo: string, horas: number) {
@@ -222,21 +199,22 @@ export class SolicitacoesPage extends BasePage {
     await this.novaSolicitacaoHorasInput().fill(String(horas));
   }
 
-  /** Seleciona o tipo de hora complementar no modal de nova solicitação */
   async selecionarTipoHora(tipoHora: string) {
     const select = this.novaSolicitacaoTipoSelect();
     await select.waitFor({ state: 'visible' });
-    // Aguarda pelo menos uma opção não-vazia aparecer
     await this.page.waitForFunction(
-      (sel) => {
-        const el = document.querySelector(sel) as HTMLSelectElement | null;
-        if (!el) return false;
-        return Array.from(el.options).some((o) => (o.text || '').trim() !== '' && !o.disabled);
+      () => {
+        const modalEl = Array.from(document.querySelectorAll('.fixed.inset-0')).find((el) =>
+          (el.textContent || '').includes('Nova Solicitação')
+        );
+        const sel = modalEl?.querySelector('select') as HTMLSelectElement | null;
+        if (!sel) return false;
+        return Array.from(sel.options).some((o) => (o.text || '').trim() !== '' && !o.disabled);
       },
-      'select',
+      undefined,
       { timeout: 10000 },
     );
-    // Tenta pelo label; se não existir, pega a primeira opção habilitada
+
     const options = await select.locator('option:not([disabled])').all();
     if (options.length > 0) {
       const texts = await Promise.all(options.map(async (o) => (await o.textContent()) ?? ''));
@@ -250,113 +228,52 @@ export class SolicitacoesPage extends BasePage {
       await select.selectOption(value ?? { index: 0 });
       return;
     }
-    // Fallback: tenta pelo label diretamente
     await select.selectOption({ label: tipoHora });
+  }
+
+  async obterTextoDescricaoTipoNoModal(): Promise<string> {
+    await this.descricaoTipoSelecionadoModal().waitFor({ state: 'visible' });
+    return ((await this.descricaoTipoSelecionadoModal().textContent()) ?? '').replace(/\s+/g, ' ').trim();
   }
 
   async clickNovaSolicitacaoSolicitar() {
     await this.novaSolicitacaoSolicitarButton().click();
   }
 
-  async clickNovaSolicitacaoCancelar() {
-    await this.novaSolicitacaoCancelarButton().click();
-  }
-
-  // ── Modal Visualizar Anexo ─────────────────────────────────────────────────
-
-  async expectAnexoModalOpen() {
-    await this.modal('Visualizar Anexo').waitFor({ state: 'visible' });
-  }
-
-  anexoCloseButton() {
-    return this.modal('Visualizar Anexo').locator('button').first();
-  }
-
-  async closeAnexoModal() {
-    await this.anexoCloseButton().click();
-  }
-
-  // ── Assertions de tabela ───────────────────────────────────────────────────
-
-  /** Conta quantas linhas a tabela de solicitações tem (exclui header) */
-  async contarLinhasTabela() {
-    return this.page.locator('tbody tr').count();
-  }
-
-  /** Verifica se uma linha com o nome do aluno existe */
-  async expectRowExists(nomeAluno: string) {
-    await this.page.locator('tbody tr').filter({ hasText: nomeAluno }).first().waitFor({ state: 'visible' });
-  }
-
-  /** Verifica se uma linha com o nome do aluno NÃO existe (filtrou corretamente) */
-  async expectRowNotExists(nomeAluno: string) {
-    await this.page.locator('tbody tr').filter({ hasText: nomeAluno }).first().waitFor({ state: 'hidden', timeout: 5000 });
-  }
-
-  /** Verifica se o botão "Nova Solicitação" está visível (somente ALUNO) */
-  async expectNovaSolicitacaoButtonVisible() {
-    await this.novaSolicitacaoButton().waitFor({ state: 'visible' });
-  }
-
-  /** Verifica se o botão "Nova Solicitação" NÃO está visível (não é ALUNO) */
-  async expectNovaSolicitacaoButtonHidden() {
-    await this.page.getByRole('button', { name: 'Nova Solicitação' }).waitFor({ state: 'hidden', timeout: 5000 });
-  }
-
-  /** Verifica se botões de avaliar aparecem (somente COORDENADOR em linhas PENDENTE) */
-  async expectAvaliarButtonsVisible() {
-    // Botões Deferir/Indeferir visíveis em linhas PENDENTE
-    await this.page.locator('button[title="Deferir"]').first().waitFor({ state: 'visible', timeout: 5000 });
-  }
-
-  async expectAvaliarButtonsHidden() {
-    await this.page.locator('button[title="Deferir"]').first().waitFor({ state: 'hidden', timeout: 5000 });
-  }
-
-  /** Verifica se as opções de avaliação (Deferir/Indeferir) NÃO estão presentes */
-  async expectOpcoesAvaliacaoAusentes() {
-    await expect(this.page.locator('button[title="Deferir"]')).toHaveCount(0);
-    await expect(this.page.locator('button[title="Indeferir"]')).toHaveCount(0);
-  }
-
-  /** Verifica se a listagem possui ao menos uma linha visível */
-  async expectPrimeiraLinhaVisivel() {
-    await expect(this.page.locator('tbody tr').first()).toBeVisible();
-  }
-
-  /** Verifica se todas as linhas listadas contêm o texto informado */
-  async expectTodasLinhasContem(texto: string) {
-    const linhas = this.page.locator('tbody tr');
-    const total = await linhas.count();
-    for (let i = 0; i < total; i++) {
-      await expect(linhas.nth(i)).toContainText(texto);
+  private async selecionarPorTrecho(select: Locator, trecho: string) {
+    await select.waitFor({ state: 'visible' });
+    const opcoes = await select.locator('option').all();
+    for (const op of opcoes) {
+      const texto = ((await op.textContent()) ?? '').trim();
+      if (texto.includes(trecho)) {
+        const valor = await op.getAttribute('value');
+        await select.selectOption(valor ?? { label: texto });
+        return;
+      }
     }
+    throw new Error(`Opção contendo "${trecho}" não encontrada no filtro.`);
   }
 
-  /** Verifica se a linha que contém o texto informado existe e traz o status esperado */
-  async expectLinhaComTextoEStatus(texto: string, status: string) {
-    const linha = this.page.locator('tbody tr').filter({ hasText: texto }).first();
-    await expect(linha).toBeVisible();
-    await expect(linha).toContainText(status);
+  async filtrarPorCampus(trechoCampus: string) {
+    await this.selecionarPorTrecho(this.selectFiltroCampus(), trechoCampus);
   }
 
-  /** Verifica se existe alguma linha com o status informado (Deferido/Indeferido) */
-  async expectLinhaAvaliadaVisivel() {
-    await expect(this.page.locator('tbody tr').filter({ hasText: /Deferido|Indeferido/ }).first()).toBeVisible();
+  async filtrarPorCurso(trechoCurso: string) {
+    await this.selecionarPorTrecho(this.selectFiltroCurso(), trechoCurso);
   }
 
-  /** Verifica se existe alguma linha deferida */
-  async expectLinhaDeferidaVisivel() {
-    await expect(this.page.locator('tbody tr').filter({ hasText: 'Deferido' }).first()).toBeVisible();
+  async pesquisarSolicitacao(termo: string) {
+    await this.campoBusca().fill(termo);
   }
 
-  /** Verifica se existe alguma linha indeferida */
-  async expectLinhaIndeferidaVisivel() {
-    await expect(this.page.locator('tbody tr').filter({ hasText: 'Indeferido' }).first()).toBeVisible();
+  async obterOpcoesFiltroCurso(): Promise<string[]> {
+    const textos = await this.selectFiltroCurso().locator('option').allTextContents();
+    return textos.map((t) => t.trim()).filter((t) => t && t !== 'Todos os cursos');
   }
 
-  /** Verifica se a primeira linha traz um status válido (Pendente/Deferido/Indeferido/Cancelado) */
-  async expectStatusValidoNaListagem() {
-    await expect(this.page.locator('tbody tr').first()).toContainText(/Pendente|Deferido|Indeferido|Cancelado/);
+  async obterTextosLinhasVisiveis(): Promise<string[]> {
+    if ((await this.linhasTabela().count()) === 0) return [];
+    const textos = await this.linhasTabela().allInnerTexts();
+    return textos.map((t) => t.trim());
   }
 }

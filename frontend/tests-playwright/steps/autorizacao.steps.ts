@@ -1,4 +1,5 @@
 import { createBdd } from 'playwright-bdd';
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { LayoutPage } from '../pages/layout.page';
 import { SolicitacoesPage } from '../pages/solicitacoes.page';
@@ -59,7 +60,7 @@ Then("devo poder editar o meu campus", async ({ page }) => {
 
 Then("devo visualizar a opção de avaliação", async ({ page }) => {
   const solicitacoesPage = new SolicitacoesPage(page);
-  await solicitacoesPage.expectAvaliarButtonsVisible();
+  await expect(solicitacoesPage.primeiroBotaoDeferir()).toBeVisible();
 });
 
 When("tento acessar a funcionalidade de {string}", async ({ page }, arg) => {

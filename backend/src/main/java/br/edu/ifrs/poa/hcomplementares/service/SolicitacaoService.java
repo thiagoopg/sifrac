@@ -1187,11 +1187,16 @@ public class SolicitacaoService {
                         )
                         .collect(Collectors.toList());
 
+        Curso curso = s.getAluno() != null ? s.getAluno().getCurso() : null;
+        Long cursoId = curso != null ? curso.getId() : null;
+        Long campusId = curso != null && curso.getCampus() != null ? curso.getCampus().getId() : null;
+        String campusSigla = curso != null && curso.getCampus() != null ? curso.getCampus().getSigla() : null;
+
         return new SolicitacaoResponse(
                 s.getId(),
                 s.getAluno().getMatricula(),
                 s.getAluno().getUsuario().getNome(),
-                s.getAluno().getCurso().getNome(),
+                curso != null ? curso.getNome() : null,
                 s.getTipoHora().getNome(),
                 s.getTitulo(),
                 s.getHorasSolicitadas(),
@@ -1207,7 +1212,10 @@ public class SolicitacaoService {
                 s.getDataSolicitacao(),
                 s.getDataAvaliacao(),
                 anexos,
-                s.getAluno().getId()
+                s.getAluno().getId(),
+                cursoId,
+                campusId,
+                campusSigla
         );
     }
 }

@@ -569,7 +569,7 @@ public class RelatorioAlunoService {
         Font fTexto = FontFactory.getFont(FontFactory.HELVETICA, 9f, TEXT_DARK);
         String textoParecer = concluido
                 ? String.format(
-                        "O(a) aluno(a) %s (matrícula %s) cumpriu a carga horária mínima de %dh de Atividades Complementares exigida pelo curso de %s, totalizando %dh deferidas.",
+                        "O aluno %s (matrícula %s) cumpriu a carga horária mínima de %dh de Atividades Complementares exigida no curso de %s, somando %dh deferidas.",
                         aluno.getUsuario().getNome(),
                         aluno.getMatricula(),
                         cargaExigida,
@@ -577,7 +577,7 @@ public class RelatorioAlunoService {
                         totalDeferidas
                 )
                 : String.format(
-                        "O(a) aluno(a) %s (matrícula %s) possui até a presente data %dh deferidas de um total de %dh exigidas pelo curso de %s, restando %dh a cumprir.",
+                        "O aluno %s (matrícula %s) possui até o momento %dh deferidas das %dh exigidas no curso de %s, faltando %dh para concluir.",
                         aluno.getUsuario().getNome(),
                         aluno.getMatricula(),
                         totalDeferidas,

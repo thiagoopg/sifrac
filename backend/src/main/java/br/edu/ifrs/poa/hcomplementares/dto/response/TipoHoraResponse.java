@@ -23,6 +23,12 @@ public record TipoHoraResponse(
     @Schema(description = "ID do curso vinculado", example = "1")
     Long cursoId,
 
+    @Schema(description = "ID do campus vinculado", example = "1")
+    Long campusId,
+
+    @Schema(description = "Sigla do campus vinculado", example = "POA")
+    String campusSigla,
+
     @Schema(description = "Indica se o tipo está ativo", example = "true")
     boolean ativo,
 

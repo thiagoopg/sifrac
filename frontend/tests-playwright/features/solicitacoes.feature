@@ -40,12 +40,22 @@ Funcionalidade: Gerenciamento de solicitações de horas complementares
       Quando filtro as solicitações por status
       Então devo visualizar somente as solicitações correspondentes ao status selecionado
 
-      #Acho que não precisa, são poucos pedidos pro aluno implementar
     Cenário: Usuário filtra solicitações por período
       Dado que estou autenticado no sistema
       E existem solicitações cadastradas em diferentes períodos
       Quando filtro as solicitações por período
       Então devo visualizar somente as solicitações correspondentes ao período selecionado
+
+    Cenário: Administrador filtra solicitações por campus em cascata
+      Dado que estou autenticado como "Administrador"
+      Quando filtro as solicitações pelo campus "CAX"
+      Então o filtro de cursos das solicitações deve listar apenas cursos do campus "CAX"
+      E não devo visualizar solicitações de outros campi como "POA"
+
+    Cenário: Administrador filtra solicitações por campus, curso e termo de busca
+      Dado que estou autenticado como "Administrador"
+      Quando filtro as solicitações pelo campus "POA", curso "Sistemas para Internet" e busco por "Thiago"
+      Então devo visualizar apenas solicitações do curso "Sistemas para Internet" no campus "POA" contendo "Thiago"
 
 
   Regra: O Aluno pode cadastrar uma solicitação
@@ -55,6 +65,11 @@ Funcionalidade: Gerenciamento de solicitações de horas complementares
       Quando cadastro uma solicitação de horas complementares
       Então a solicitação deve ser cadastrada com sucesso
       E a solicitação deve ficar com status Pendente
+
+    Cenário: Aluno visualiza a descrição da regra ao selecionar o tipo de hora na solicitação
+      Dado que estou autenticado como "Aluno"
+      Quando abro o formulário de nova solicitação e seleciono o tipo "Monitoria"
+      Então devo visualizar as orientações do tipo de hora selecionado no formulário
 
     Cenário: Aluno deve informar os dados obrigatórios da solicitação
       Dado que estou autenticado como "Aluno"
@@ -114,16 +129,6 @@ Funcionalidade: Gerenciamento de solicitações de horas complementares
       Então não devo visualizar a opção de avaliação
 
 
-  #Cancelamento removido: nenhum perfil pode excluir/cancelar uma solicitação.
-#  Regra: O Aluno pode cancelar suas solicitações
-#
-#    Cenário: Aluno cancela uma solicitação pendente
-#      Dado que estou autenticado como Aluno
-#      E existe uma solicitação pendente do aluno
-#      Quando cancelo a solicitação
-#      Então a solicitação deve ser cancelada
-
-
   Regra: O usuário pode consultar o histórico da solicitação
 
     Cenário: Aluno consulta o histórico de uma solicitação
@@ -137,5 +142,3 @@ Funcionalidade: Gerenciamento de solicitações de horas complementares
       E existe uma solicitação cadastrada
       Quando acesso o histórico da solicitação
       Então devo visualizar o histórico de alterações da solicitação
-
-      #Regra: visualização do PDF tem que ser validado se contém a visualização correta.

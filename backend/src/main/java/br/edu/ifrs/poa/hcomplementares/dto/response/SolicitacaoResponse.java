@@ -53,5 +53,14 @@ public record SolicitacaoResponse(
     List<AnexoResponse> anexos,
 
     @Schema(description = "Identificador único do aluno solicitante", example = "1")
-    Long alunoId
+    Long alunoId,
+
+    @Schema(description = "ID do curso do aluno", example = "1")
+    Long cursoId,
+
+    @Schema(description = "ID do campus do curso", example = "1")
+    Long campusId,
+
+    @Schema(description = "Sigla do campus do curso", example = "POA")
+    String campusSigla
 ) {}

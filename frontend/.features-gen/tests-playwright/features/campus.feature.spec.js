@@ -1,4 +1,4 @@
-// Generated from: tests-playwright/features/campus.feature
+// Generated from: tests-playwright\features\campus.feature
 import { test } from "playwright-bdd";
 
 test.describe('Gerenciamento de Campus', () => {
@@ -89,7 +89,7 @@ test.describe('Gerenciamento de Campus', () => {
 
 test.use({
   $test: [({}, use) => use(test), { scope: 'test', box: true }],
-  $uri: [({}, use) => use('tests-playwright/features/campus.feature'), { scope: 'test', box: true }],
+  $uri: [({}, use) => use('tests-playwright\\features\\campus.feature'), { scope: 'test', box: true }],
   $bddFileData: [({}, use) => use(bddFileData), { scope: "test", box: true }],
 });
 

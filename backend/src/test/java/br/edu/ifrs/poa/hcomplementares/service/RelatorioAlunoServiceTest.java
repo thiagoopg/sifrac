@@ -158,16 +158,28 @@ class RelatorioAlunoServiceTest {
         assertThat(new String(relatorio.conteudo(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         String texto = extrairTextoPdf(relatorio.conteudo());
-        assertThat(texto).contains("Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul");
-        assertThat(texto).contains("Relatório de Atividades Complementares");
-        assertThat(texto).contains("Thiago Adriel Oliveira de Lima");
-        assertThat(texto).contains("2024101001");
-        assertThat(texto).contains("Tecnologia em Sistemas para Internet");
-        assertThat(texto).contains("Tecnólogo");
-        assertThat(texto).contains("Carga horária concluída");
-        assertThat(texto).contains("Curso Intensivo de Spring Boot");
-        assertThat(texto).contains("certificado-spring-boot.pdf");
-        assertThat(texto).contains("Emitido via SIFRAC por Coordenador de Curso | Código:");
+        assertThat(texto).contains(
+                "MINISTÉRIO DA EDUCAÇÃO",
+                "Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Sul",
+                "Campus Porto Alegre - Porto Alegre/RS",
+                "Relatório de Atividades Complementares",
+                "Dados do Aluno",
+                "Resumo de Horas",
+                "Horas por Tipo de Atividade",
+                "Atividades Deferidas",
+                "Parecer",
+                "Thiago Adriel Oliveira de Lima",
+                "2024101001",
+                "Tecnologia em Sistemas para Internet",
+                "Tecnólogo",
+                "Carga horária concluída (100%)",
+                "Total de horas deferidas",
+                "Curso Intensivo de Spring Boot",
+                "certificado-spring-boot.pdf",
+                "O aluno Thiago Adriel Oliveira de Lima (matrícula 2024101001) cumpriu a carga horária mínima de 60h",
+                "Emitido via SIFRAC por Coordenador de Curso | Código:"
+        );
+        assertThat(texto).doesNotContain("\u2014", "\u2013", "\u00B7", "SÍNTESE", "QUADRO CONSOLIDADO", "Extrato oficial");
     }
 
     @Test
@@ -204,8 +216,12 @@ class RelatorioAlunoServiceTest {
         var relatorio = relatorioAlunoService.gerarParecerDoAlunoLogado();
 
         String texto = extrairTextoPdf(relatorio.conteudo());
-        assertThat(texto).contains("Em andamento");
-        assertThat(texto).contains("faltam 180h");
+        assertThat(texto).contains(
+                "Situação: Em andamento (0% concluído - faltam 180h)",
+                "Nenhuma solicitação deferida até o momento.",
+                "faltando 180h para concluir."
+        );
+        assertThat(texto).doesNotContain("\u2014", "\u2013", "\u00B7");
     }
 
     @Test

@@ -8,6 +8,13 @@ Funcionalidade: Autenticação de usuários
   Para acessar as funcionalidades disponíveis para o meu perfil
 
 
+    Regra: A tela de login deve identificar o sistema institucional por extenso
+
+        Cenário: Página de login exibe a sigla SIFRAC e o nome por extenso
+            Dado que estou na página de login
+            Então devo visualizar o título "SIFRAC" e o subtítulo "Sistema do Instituto Federal para Registro de Atividades Complementares"
+
+
     Regra: Usuários devem ser autenticados para acessar o sistema
 
         Cenário: Administrador realiza login com credenciais válidas
@@ -60,8 +67,7 @@ Funcionalidade: Autenticação de usuários
             Dado que estou autenticado no sistema
              Quando encerro a sessão
              Então devo ser direcionado para a página de login
-              E não devo mais estar autenticado 
-              #descobrir como autenticar que o usuário não está mais autenticado
+              E não devo mais estar autenticado
 
         Cenário: Usuário tenta acessar uma página protegida após sair
             Dado que estou autenticado no sistema

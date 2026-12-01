@@ -1,4 +1,4 @@
-// Generated from: tests-playwright/features/dashboard.feature
+// Generated from: tests-playwright\features\dashboard.feature
 import { test } from "playwright-bdd";
 
 test.describe('Dashboard', () => {
@@ -76,7 +76,7 @@ test.describe('Dashboard', () => {
 
 test.use({
   $test: [({}, use) => use(test), { scope: 'test', box: true }],
-  $uri: [({}, use) => use('tests-playwright/features/dashboard.feature'), { scope: 'test', box: true }],
+  $uri: [({}, use) => use('tests-playwright\\features\\dashboard.feature'), { scope: 'test', box: true }],
   $bddFileData: [({}, use) => use(bddFileData), { scope: "test", box: true }],
 });
 
